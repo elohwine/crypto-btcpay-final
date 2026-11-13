@@ -1,111 +1,107 @@
 import React, { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
-import { useAppTheme, hexToRgba } from "../../lib/themeUtils";
 
 const SessionDropdown: React.FC = () => {
   const { user, signout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const email = user?.email || "";
+  const displayName = (user as any)?.name || email.split("@")[0] || "Account";
+  const initial = String(displayName || "U").slice(0, 1).toUpperCase();
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
+    if (!isOpen) return;
+    const handlePointer = (event: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-  const { primary } = useAppTheme();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("touchstart", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("touchstart", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [isOpen]);
 
   if (!user) return null;
-  const rootTextVar =
-    typeof window !== "undefined"
-      ? getComputedStyle(document.documentElement)
-          .getPropertyValue("--text")
-          .trim() || "#000"
-      : "#000";
+  const close = () => setIsOpen(false);
 
   return (
-    <div
-      className="session-dropdown"
-      ref={dropdownRef}
-      style={{ position: "relative", display: "inline-block" }}
-    >
+    <div className="session-dropdown" ref={dropdownRef}>
       <button
+        type="button"
+        className={`session-dropdown-trigger ${isOpen ? "open" : ""}`}
         onClick={() => setIsOpen(!isOpen)}
-        style={{
-          background: "transparent",
-          border: "none",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          fontSize: "14px",
-          fontWeight: 600,
-          color: primary,
-        }}
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        aria-label={email ? `Account menu for ${email}` : "Account menu"}
+        title={email || "Account menu"}
       >
-        {user.email} ▼
+        <span className="session-dropdown-avatar" aria-hidden>
+          {initial}
+        </span>
+        <span className="session-dropdown-trigger-text">{displayName}</span>
+        <span className={`session-dropdown-chevron ${isOpen ? "open" : ""}`} aria-hidden>
+          ▾
+        </span>
       </button>
       {isOpen && (
-        <ul
-          style={{
-            position: "absolute",
-            top: "100%",
-            right: 0,
-            background: hexToRgba(primary, 0.04),
-            border: `1px solid ${hexToRgba(primary, 0.12)}`,
-            borderRadius: "6px",
-            boxShadow: `0 6px 18px ${hexToRgba(rootTextVar, 0.12)}`,
-            listStyle: "none",
-            margin: 0,
-            padding: "6px 0",
-            minWidth: "160px",
-            zIndex: 1000,
-          }}
-        >
+        <ul className="session-dropdown-menu" role="menu">
+          <li className="session-dropdown-identity" role="presentation">
+            <span className="session-dropdown-avatar large" aria-hidden>
+              {initial}
+            </span>
+            <span className="session-dropdown-identity-text">
+              <span className="session-dropdown-identity-name">{displayName}</span>
+              <span className="session-dropdown-identity-email">{email}</span>
+            </span>
+          </li>
+          {user.role === "ADMIN" && (
+            <li>
+              <Link to="/admin" onClick={close} role="menuitem">
+                <i className="material-icons">admin_panel_settings</i>
+                <span>Site operations</span>
+              </Link>
+            </li>
+          )}
           <li>
-            <button
-              onClick={() => {
-                setIsOpen(false); /* navigate to profile */
-              }}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                padding: "8px 16px",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontSize: "14px",
-                color: "var(--text)",
-              }}
-            >
-              Profile
-            </button>
+            <Link to="/me" onClick={close} role="menuitem">
+              <i className="material-icons">settings</i>
+              <span>Account settings</span>
+            </Link>
           </li>
           <li>
+            <Link to="/notifications" onClick={close} role="menuitem">
+              <i className="material-icons">notifications</i>
+              <span>Notifications</span>
+            </Link>
+          </li>
+          <li>
+            <Link to="/team" onClick={close} role="menuitem">
+              <i className="material-icons">groups</i>
+              <span>Team rewards</span>
+            </Link>
+          </li>
+          <li className="session-dropdown-divider" role="separator" />
+          <li>
             <button
+              type="button"
+              role="menuitem"
+              className="session-logout"
               onClick={() => {
-                setIsOpen(false);
+                close();
                 signout();
               }}
-              style={{
-                width: "100%",
-                textAlign: "left",
-                padding: "8px 16px",
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontSize: "14px",
-                color: primary,
-                fontWeight: 700,
-              }}
             >
-              Logout
+              <i className="material-icons" aria-hidden>logout</i>
+              <span>Sign out</span>
             </button>
           </li>
         </ul>

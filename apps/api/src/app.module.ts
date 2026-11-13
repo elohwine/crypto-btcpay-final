@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
-import { BtcpayModule } from './modules/btcpay/btcpay.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { LedgerModule } from './modules/ledger/ledger.module';
 import { DepositsModule } from './modules/deposits/deposits.module';
-import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { SpotModule } from './modules/spot/spot.module';
+import { WithdrawalsModule } from './modules/withdrawals/withdrawals.module';
+import { AdminModule } from './modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -18,12 +18,12 @@ import { SpotModule } from './modules/spot/spot.module';
       ],
     }),
     PrismaModule,
-    BtcpayModule,
     AuthModule,
     LedgerModule,
     DepositsModule,
-    WebhooksModule,
     SpotModule,
+    WithdrawalsModule,
+    AdminModule,
   ],
 })
 export class AppModule {}

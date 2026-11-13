@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Badge,
   Box as MantineBox,
@@ -18,6 +18,7 @@ import api from "../../lib/api";
 import MainLayout from "../../layouts/MainLayout";
 import Header from "../../components/Header/Header";
 import Market from "../../components/Widgets/Market/Market";
+import OrderBook from "../../components/Widgets/OrderBook/OrderBook";
 import BuySell from "../../components/Widgets/BuySell/BuySell";
 import BuyOrders from "../../components/Widgets/BuyOrders/BuyOrders";
 import SellOrders from "../../components/Widgets/SellOrders/SellOrders";
@@ -45,6 +46,8 @@ interface ICrypto {
   turnover24h?: string;
 }
 
+const DEFAULT_SYMBOL = "BTC_USDT";
+
 const tokenIcon = (symbol: string, color: string) => {
   const label = symbol.slice(0, 3).toUpperCase();
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
@@ -64,47 +67,59 @@ const tokenIcon = (symbol: string, color: string) => {
 const symbolColor: Record<string, string> = {
   BTC: "#f7931a",
   ETH: "#627eea",
-  TRX: "#ef0027",
-  SOL: "#14f195",
-  XRP: "#23292f",
-  ADA: "#2a6df4",
-  DOGE: "#c2a633",
-  BNB: "#f0b90b",
-  LTC: "#345c9c",
-  AVAX: "#e84142",
+  ADA: "#2563eb",
+  TRX: "#ef4444",
 };
 
-const coinData: ICrypto = {
-  id: 1,
-  name: "Bitcoin",
-  symbol: "BTC",
-  change: "--",
-  currency: "USDT",
-  exchange: "BTC/USDT",
-  weight: "-- / --",
-  financialRate: "Waiting for market data",
-  icon: tokenIcon("BTC", symbolColor.BTC),
-  amount: "--",
-  description: "Live spot terminal for BTC/USDT with order book, recent trades, and direct account funding.",
-  high24h: "--",
-  low24h: "--",
-  volume24h: "--",
-  turnover24h: "--",
+const coinDataForSymbol = (symbol: string): ICrypto => {
+  const normalized = String(symbol || DEFAULT_SYMBOL).toUpperCase().replace("/", "_");
+  const [base = "BTC", quote = "USDT"] = normalized.split("_");
+  return {
+    id: 1,
+    name: base === "BTC" ? "Bitcoin" : base,
+    symbol: base,
+    change: "--",
+    currency: quote,
+    exchange: `${base}/${quote}`,
+    weight: "-- / --",
+    financialRate: "Waiting for market data",
+    icon: tokenIcon(base, symbolColor[base] || "#2563eb"),
+    amount: "--",
+    description: `Live spot terminal for ${base}/${quote} with order book, recent trades, and direct account funding.`,
+    high24h: "--",
+    low24h: "--",
+    volume24h: "--",
+    turnover24h: "--",
+  };
 };
 
 const MarketScreen: React.FC = () => {
   const params = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedSymbol = String(params.symbol || searchParams.get("symbol") || "BTC_USDT")
+  const requestedSymbolRaw = String(
+    params.symbol || searchParams.get("symbol") || DEFAULT_SYMBOL
+  )
     .toUpperCase()
     .replace("/", "_");
+  const requestedSymbol = requestedSymbolRaw;
+  const isTradeEnabled = requestedSymbol === DEFAULT_SYMBOL;
   const [activeSymbol, setActiveSymbol] = useState<string>(requestedSymbol);
   const [coinInfo, setCoinInfo] = useState<ICrypto | null>(null);
   const [fundingOpen, setFundingOpen] = useState(false);
+  const pollingRef = useRef(false);
+  const resolvedMarketPrice =
+    coinInfo && Number.isFinite(Number(coinInfo.amount))
+      ? Number(coinInfo.amount)
+      : null;
 
   useEffect(() => {
+    if (!isTradeEnabled) {
+      navigate(`/trade/${DEFAULT_SYMBOL}`, { replace: true });
+      return;
+    }
     setActiveSymbol(requestedSymbol);
-  }, [requestedSymbol]);
+  }, [requestedSymbol, isTradeEnabled, navigate]);
 
   useEffect(() => {
     setSearchParams(
@@ -121,25 +136,39 @@ const MarketScreen: React.FC = () => {
     let mounted = true;
 
     const marketDescriptions: Record<string, string> = {
-      BTC_USDT: "Bitcoin leads the flagship USDT market with the deepest liquidity on this stack.",
-      ETH_USDT: "Ether trades on the same live matching engine with the same balance, orderbook, and recent trade feeds.",
-      TRX_USDT: "TRX keeps the platform aligned with the Tron-oriented deposit and wallet flow already present in the app.",
+      BTC_USDT:
+        "BTC/USDT remains the primary copy-trading pair. Deposits credit your USDT balance after confirmation, and realized PnL is reflected through spot fills.",
     };
 
     const load = async () => {
+      if (pollingRef.current) return;
+      pollingRef.current = true;
       try {
-        const res = await api.get("/spot/markets", {
-          params: { includeOrderBookTop: "true" },
-        });
+        const [marketsRes, tradesRes] = await Promise.all([
+          api.get("/spot/markets", {
+            params: { includeOrderBookTop: "true" },
+          }),
+          api.get(`/spot/trades/${activeSymbol}`, { params: { limit: 1 } }),
+        ]);
         if (!mounted) return;
-        const rows = Array.isArray(res.data) ? res.data : [];
+        const rows = Array.isArray(marketsRes.data) ? marketsRes.data : [];
         const market = rows.find((row: any) => row.symbol === activeSymbol);
         if (!market) {
-          setCoinInfo(coinData);
+          setCoinInfo(coinDataForSymbol(activeSymbol));
           return;
         }
 
-        const lastPrice = Number(market.lastPrice || 0);
+        const latestTrade = Array.isArray(tradesRes.data?.trades)
+          ? tradesRes.data.trades[0]
+          : null;
+        const marketLastPrice = Number(market.lastPrice || 0);
+        const tradeLastPrice = Number(latestTrade?.price || 0);
+        const lastPrice =
+          marketLastPrice > 0
+            ? marketLastPrice
+            : tradeLastPrice > 0
+            ? tradeLastPrice
+            : 0;
         const bestBid = Number(market.bestBid || 0);
         const bestAsk = Number(market.bestAsk || 0);
         const spread = bestBid && bestAsk ? bestAsk - bestBid : Number(market.spread || 0);
@@ -147,6 +176,8 @@ const MarketScreen: React.FC = () => {
         const low24h = Number(market.low24h || 0);
         const volume24h = Number(market.volume24h || 0);
         const turnover24h = volume24h > 0 && lastPrice > 0 ? volume24h * lastPrice : 0;
+        const lastTradeTimestamp =
+          market.lastTradeAt || latestTrade?.createdAt || null;
         const [base = "BTC", quote = "USDT"] = activeSymbol.split("_");
 
         setCoinInfo({
@@ -161,8 +192,8 @@ const MarketScreen: React.FC = () => {
             bestBid && bestAsk
               ? `${bestBid.toFixed(2)} / ${bestAsk.toFixed(2)}`
               : "-- / --",
-          financialRate: market.lastTradeAt
-            ? `Last trade ${new Date(market.lastTradeAt).toLocaleTimeString()}`
+          financialRate: lastTradeTimestamp
+            ? `Last trade ${new Date(lastTradeTimestamp).toLocaleTimeString()}`
             : "No trades yet",
           description:
             marketDescriptions[activeSymbol] ||
@@ -175,12 +206,14 @@ const MarketScreen: React.FC = () => {
         });
       } catch {
         if (!mounted) return;
-        setCoinInfo(coinData);
+        setCoinInfo(coinDataForSymbol(activeSymbol));
+      } finally {
+        pollingRef.current = false;
       }
     };
 
     load();
-    const timer = window.setInterval(load, 5000);
+    const timer = window.setInterval(load, 12000);
     return () => {
       mounted = false;
       window.clearInterval(timer);
@@ -211,9 +244,9 @@ const MarketScreen: React.FC = () => {
                 <Button radius="xl" onClick={() => setFundingOpen(true)}>
                   Fund account
                 </Button>
-                <Button radius="xl" variant="light" onClick={() => setActiveSymbol("BTC_USDT")}>
-                  BTC/USDT
-                </Button>
+                <Badge radius="xl" color="orange" variant="light">
+                  Copy trading: BTC/USDT
+                </Badge>
               </Group>
             </Group>
 
@@ -263,18 +296,11 @@ const MarketScreen: React.FC = () => {
               <Card className="spot-panel-card" radius="xl" p="sm">
                 <Tabs defaultValue="orderbook" color="blue">
                   <Tabs.List>
-                    <Tabs.Tab value="orderbook">Orderbook</Tabs.Tab>
-                    <Tabs.Tab value="trades">Recent trades</Tabs.Tab>
+                    <Tabs.Tab value="orderbook">Order Book</Tabs.Tab>
+                    <Tabs.Tab value="trades">Recent Trades</Tabs.Tab>
                   </Tabs.List>
                   <Tabs.Panel value="orderbook" pt="md">
-                    <Grid gutter="md">
-                      <Grid.Col span={{ base: 12, md: 6 }}>
-                        <SellOrders symbol={activeSymbol} />
-                      </Grid.Col>
-                      <Grid.Col span={{ base: 12, md: 6 }}>
-                        <BuyOrders symbol={activeSymbol} />
-                      </Grid.Col>
-                    </Grid>
+                    <OrderBook symbol={activeSymbol} />
                   </Tabs.Panel>
                   <Tabs.Panel value="trades" pt="md">
                     <TradeHistory symbol={activeSymbol} />
@@ -286,12 +312,12 @@ const MarketScreen: React.FC = () => {
 
           <Grid.Col span={{ base: 12, lg: 3 }}>
             <Stack gap="lg">
-              <BuySell symbol={activeSymbol} />
+              <BuySell symbol={activeSymbol} marketPrice={resolvedMarketPrice} />
               <OpenOrders symbol={activeSymbol} compact />
               <Card className="spot-funding-card" radius="xl" p="lg">
                 <Text fw={700} size="lg">Funding</Text>
                 <Text size="sm" c="dimmed" mt="xs">
-                  Create a deposit invoice, connect TronLink for auto-send, or use a manual QR payment without leaving the trading view.
+                  Add USDT from any wallet or exchange. Confirmed deposits and trade fills update this spot balance.
                 </Text>
                 <Button fullWidth mt="md" radius="xl" onClick={() => setFundingOpen(true)}>
                   Open funding panel

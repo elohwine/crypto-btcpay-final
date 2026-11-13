@@ -12,6 +12,8 @@ enum DepositStatus {
   PAID
   CONFIRMED
   FAILED
+  EXPIRED
+  PENDING_REVIEW
 }
 
 enum SpotOrderSide {
@@ -31,16 +33,35 @@ enum SpotOrderStatus {
   CANCELLED
 }
 
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
+  role      UserRole @default(USER)
   name      String?
   dateOfBirth DateTime?
   phone     String?
   password  String
+  walletAddress String?  // TRON/Ethereum address for withdrawals
   refreshTokens RefreshToken[]
   deposits  Deposit[]
   ledger    LedgerEntry[]
+  portfolio Portfolio?
+  notifications Notification[]
+  adminActions AdminAuditLog[]
+  sentReferrals Referral[] @relation("ReferralInviter")
+  receivedReferral Referral? @relation("ReferralInvited")
+  withdrawalRequests WithdrawalRequest[]
   spotOrders SpotOrder[]
   spotBalances SpotBalance[]
   makerTrades SpotTrade[] @relation("MakerTrades")
@@ -59,10 +80,43 @@ model Deposit {
   currency      String
   status        DepositStatus @default(PENDING)
   btcpayStatus  String?
+  // Platform address the user must pay to (never the user's own wallet).
   walletAddress String?
+  // Network the deposit is expected on (TRC20 / BEP20 / ERC20).
+  network       String?
+  // Exact amount the user is asked to send so incoming transfers can be
+  // matched automatically on a shared receiving address.
+  expectedAmount Float?
+  // Optional: the user's own wallet when they pay with a linked wallet.
+  senderAddress String?
+  // Where the user said they are paying from: binance, okx, mexc, wallet, tron, browser.
+  payFrom       String?
+  expiresAt     DateTime?
   confirmedAt   DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  incomingTransfers IncomingTransfer[]
+
+  @@index([status, network])
+  @@index([userId, status])
+}
+
+// Every token transfer seen on a platform address, matched or not.
+model IncomingTransfer {
+  id          String    @id @default(cuid())
+  network     String
+  txHash      String
+  fromAddress String?
+  toAddress   String?
+  contract    String?
+  amount      Float?
+  depositId   String?
+  deposit     Deposit?  @relation(fields: [depositId], references: [id])
+  matchedAt   DateTime?
+  seenAt      DateTime  @default(now())
+
+  @@unique([network, txHash])
+  @@index([depositId])
 }
 
 model LedgerEntry {
@@ -75,6 +129,10 @@ model LedgerEntry {
   refId      String?
   createdAt  DateTime @default(now())
   user       User?    @relation(fields: [userId], references: [id])
+
+  // Partial unique index LedgerEntry_compounding_drop_ref_uidx
+  // on (refType, refId) WHERE refType = 'compounding_drop'.
+  // One compounding session can be credited once.
 }
 
 model WebhookEvent {
@@ -150,4 +208,77 @@ model SpotBalance {
 
   @@unique([userId, currency])
   @@index([userId])
+}
+
+model Portfolio {
+  userId            String   @id
+  user              User     @relation(fields: [userId], references: [id])
+  compoundingBalance Float   @default(0)
+  // Last compounding session that has already been paid into earnings.
+  lastDropAt        DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Referral {
+  id            String   @id @default(cuid())
+  inviterUserId String
+  inviter       User     @relation("ReferralInviter", fields: [inviterUserId], references: [id])
+  invitedUserId String   @unique
+  invited       User     @relation("ReferralInvited", fields: [invitedUserId], references: [id])
+  level         Int      @default(1)
+  createdAt     DateTime @default(now())
+
+  @@index([inviterUserId])
+}
+
+model WithdrawalRequest {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id])
+  amount            Float
+  currency          String           @default("USDT")
+  network           String
+  fee               Float
+  netAmount         Float
+  status            WithdrawalStatus @default(PENDING)
+  txHash            String?
+  approvedAt        DateTime?
+  approvedBy        String?
+  rejectedAt        DateTime?
+  rejectionReason   String?
+  broadcastAt       DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  kind      String   @default("info")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  details    Json
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
 }

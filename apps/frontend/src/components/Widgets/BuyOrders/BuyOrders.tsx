@@ -1,8 +1,5 @@
-import { useRef, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import api from "../../../lib/api";
-
-// hooks
-import useClickOutside from "../../../hooks/useClickOutside";
 
 // components
 import Box from "../../Common/Box";
@@ -18,93 +15,12 @@ interface IPriceList {
   currency: string;
 }
 
-// variables
-const dataArray: IPriceList[] = [
-  {
-    id: 1,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 1,
-  },
-  {
-    id: 2,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 1,
-  },
-  {
-    id: 3,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 3,
-  },
-  {
-    id: 4,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 3,
-  },
-  {
-    id: 5,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 2,
-  },
-  {
-    id: 6,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 1,
-  },
-  {
-    id: 7,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 2,
-  },
-  {
-    id: 8,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 3,
-  },
-  {
-    id: 9,
-    price: "82,03",
-    amount: "0,15",
-    total: "237,31",
-    currency: "TRY",
-    type: 3,
-  },
-];
-
 type Props = {
   symbol?: string;
 };
 
 const BuyOrders: React.FC<Props> = ({ symbol = "BTC_USDT" }) => {
-  const ref = useRef<any>(null);
-
   const [data, setData] = useState<IPriceList[]>([]);
-  const [menuOpened, setMenuOpened] = useState<boolean>(false);
-
-  useClickOutside(ref, () => setMenuOpened(false));
 
   useEffect(() => {
     let mounted = true;
@@ -117,7 +33,7 @@ const BuyOrders: React.FC<Props> = ({ symbol = "BTC_USDT" }) => {
         const quoteCurrency = symbol.split("_")[1] || "USDT";
         const bids = Array.isArray(res.data?.bids) ? res.data.bids : [];
         if (!bids.length) {
-          setData(dataArray);
+          setData([]);
           return;
         }
 
@@ -133,7 +49,7 @@ const BuyOrders: React.FC<Props> = ({ symbol = "BTC_USDT" }) => {
         );
       } catch (e) {
         if (!mounted) return;
-        setData(dataArray);
+        setData([]);
       }
     };
 
@@ -145,53 +61,16 @@ const BuyOrders: React.FC<Props> = ({ symbol = "BTC_USDT" }) => {
     };
   }, [symbol]);
 
-  /**
-   * Toggles the state of the menu to open or close.
-   */
-  const handleMenuOpen = (): void => setMenuOpened(!menuOpened);
-
   return (
     <Box>
       <div className="box-title box-vertical-padding box-horizontal-padding no-select">
-        <div ref={ref} className="flex flex-center flex-space-between">
+        <div className="flex flex-center flex-space-between">
           <p>Buy orders</p>
-          <button
-            type="button"
-            className="box-icon pointer"
-            onClick={() => handleMenuOpen()}
-          >
-            <i className="material-icons">more_vert</i>
-          </button>
-
-          {menuOpened && (
-            <div className="box-dropdown">
-              <ul>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">settings</i>
-                    Button 1
-                  </button>
-                </li>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">favorite</i>
-                    Button 2
-                  </button>
-                </li>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">info</i>
-                    Button 3
-                  </button>
-                </li>
-              </ul>
-            </div>
-          )}
         </div>
       </div>
       <div className="box-content box-content-height-nobutton">
         <div className="orders-row">
-          {data && data.length > 0 && (
+          {data && data.length > 0 ? (
             <table>
               <thead>
                 <tr>
@@ -206,6 +85,10 @@ const BuyOrders: React.FC<Props> = ({ symbol = "BTC_USDT" }) => {
                 ))}
               </tbody>
             </table>
+          ) : (
+            <div className="box-horizontal-padding box-vertical-padding">
+              <p>No live buy orders yet.</p>
+            </div>
           )}
         </div>
       </div>

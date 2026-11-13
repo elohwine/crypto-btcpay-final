@@ -1,0 +1,38 @@
+app = "crypto-btcpay-final-api"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 3001
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+[env]
+  NODE_ENV = "production"
+  API_PORT = "3001"
+  KRAKEN_API_URL = "https://api.kraken.com/0/public"
+  FRONTEND_ORIGIN = "https://magnumexperts.com,https://www.magnumexperts.com,https://crypto-btcpay-final-frontend.fly.dev"
+  # Tron stays on mainnet. The local .env Shasta address is for development only.
+  TRON_NETWORK = "mainnet"
+  TRON_PROVIDER_URL = "https://api.trongrid.io"
+  TRON_USDT_DECIMALS = "6"
+  TRON_DEFAULT_RECEIVER = "TWLuPqYvsLCHL6eCHhuuJBnYBP5iVKBNNn"
+  TRC20_TOKEN_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+  # BEP20 USDT on BNB Smart Chain
+  BEP20_DEFAULT_RECEIVER = "0x42953bfc62fc2a945a29c08d79a025e70a3ac266"
+  BSC_RPC_URL = "https://bsc-dataseed.binance.org"
+  BEP20_TOKEN_CONTRACT = "0x55d398326f99059fF775485246999027B3197955"
+  BEP20_TOKEN_DECIMALS = "18"
+  DEPOSIT_MIN_AMOUNT = "1"
+  DEPOSIT_UNIQUE_DECIMALS = "2"
+  DEPOSIT_EXPIRY_MINUTES = "120"
+  DEPOSIT_LATE_MATCH_HOURS = "24"
+  DEPOSIT_WATCH_INTERVAL_MS = "30000"
+
+[deploy]
+  release_command = "npx prisma migrate deploy --schema /app/packages/db/prisma/schema.prisma"

@@ -6,6 +6,7 @@ import { notify } from "../ui/notifications/notify";
 // falling back to localhost for local dev. Keep the `/api` prefix so calls like
 // `/deposits` map to Nest controller routes declared under `@Controller('api/deposits')`.
 const resolvedApiHost = (
+  process.env.REACT_APP_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
   (typeof window !== "undefined" && (window as any)._API) ||
   "http://localhost:3001"
@@ -19,12 +20,24 @@ const api = axios.create({
   timeout: 10000,
 });
 
+const isAuthBypassPath = (url?: string) => {
+  const path = String(url || "");
+  return (
+    path.includes("/auth/login") ||
+    path.includes("/auth/signup") ||
+    path.includes("/auth/refresh") ||
+    path.includes("/auth/logout")
+  );
+};
+
 // Attach access token if present and debounce per-request loader so very fast
 // requests don't flash the global loader. We store the timer on the request
 // config so concurrent requests don't interfere.
 api.interceptors.request.use((config) => {
   try {
-    const token = localStorage.getItem("accessToken");
+    const token =
+      localStorage.getItem("accessToken") ||
+      sessionStorage.getItem("accessTokenSession");
     if (token && config && config.headers) {
       config.headers["Authorization"] = `Bearer ${token}`;
     }
@@ -33,6 +46,11 @@ api.interceptors.request.use((config) => {
   }
   // debounce loader show using a timer attached to this request config
   const anyConfig: any = config;
+  const shouldShowLoader =
+    anyConfig?.showGlobalLoader === true || anyConfig?.__showLoader === true;
+  if (!shouldShowLoader) {
+    return config;
+  }
   if (anyConfig.__loaderTimer) clearTimeout(anyConfig.__loaderTimer);
   anyConfig.__loaderTimer = setTimeout(() => {
     try {
@@ -93,13 +111,28 @@ api.interceptors.response.use(
       return Promise.reject(err);
     }
     if (err.response && err.response.status === 401) {
+      // Never attempt refresh for auth-entry endpoints; surface errors directly.
+      if (isAuthBypassPath(original?.url)) {
+        return Promise.reject(err);
+      }
       original._retry = true;
       try {
-        const r = await api.post("/auth/refresh");
+        const r = await api.post("/auth/refresh", null, {
+          __showLoader: false,
+        } as any);
         if (r && r.data) {
           const { accessToken, user } = r.data;
-          if (accessToken) localStorage.setItem("accessToken", accessToken);
-          if (user) localStorage.setItem("user", JSON.stringify(user));
+          if (accessToken) {
+            if (localStorage.getItem("accessToken")) {
+              localStorage.setItem("accessToken", accessToken);
+            } else {
+              sessionStorage.setItem("accessTokenSession", accessToken);
+            }
+          }
+          if (user) {
+            localStorage.setItem("user", JSON.stringify(user));
+            sessionStorage.setItem("user", JSON.stringify(user));
+          }
           // set header and retry
           if (original.headers)
             original.headers["Authorization"] = `Bearer ${accessToken}`;
@@ -108,7 +141,9 @@ api.interceptors.response.use(
       } catch (e) {
         // refresh failed -> clear tokens
         localStorage.removeItem("accessToken");
+        sessionStorage.removeItem("accessTokenSession");
         localStorage.removeItem("user");
+        sessionStorage.removeItem("user");
         return Promise.reject(err);
       }
     }
@@ -136,7 +171,9 @@ export const apiWithProgress = (progressId: string) => {
   // Add auth interceptor
   instance.interceptors.request.use((config) => {
     try {
-      const token = localStorage.getItem("accessToken");
+      const token =
+        localStorage.getItem("accessToken") ||
+        sessionStorage.getItem("accessTokenSession");
       if (token && config && config.headers) {
         config.headers["Authorization"] = `Bearer ${token}`;
       }

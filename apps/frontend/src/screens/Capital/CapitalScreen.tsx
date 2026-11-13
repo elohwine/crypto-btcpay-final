@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, Group, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
@@ -18,36 +18,39 @@ interface MarketRow {
 
 const CapitalScreen: React.FC = () => {
   const [data, setData] = useState<MarketRow[]>([]);
-  const [keyword, setKeyword] = useState("");
+  const pollingRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
 
     const load = async () => {
+      if (document.visibilityState === "hidden") return;
+      if (pollingRef.current) return;
+      pollingRef.current = true;
       try {
         const res = await api.get("/spot/markets", {
           params: { includeOrderBookTop: "true" },
         });
         if (!mounted) return;
-        setData(Array.isArray(res.data) ? res.data : []);
+        const rows = Array.isArray(res.data) ? res.data : [];
+        setData(rows);
       } catch {
         if (!mounted) return;
         setData([]);
+      } finally {
+        pollingRef.current = false;
       }
     };
 
     load();
-    const timer = window.setInterval(load, 5000);
+    const timer = window.setInterval(load, 12000);
     return () => {
       mounted = false;
       window.clearInterval(timer);
     };
   }, []);
 
-  const filteredData = useMemo(() => {
-    const query = keyword.trim().toUpperCase();
-    return data.filter((item) => !query || item.symbol.toUpperCase().includes(query));
-  }, [data, keyword]);
+  const filteredData = useMemo(() => data, [data]);
 
   const sortedByVolume = [...filteredData].sort(
     (left, right) => Number(right.volume24h || 0) - Number(left.volume24h || 0)
@@ -63,18 +66,12 @@ const CapitalScreen: React.FC = () => {
               <Badge color="blue" variant="light" mb="sm">
                 Market directory
               </Badge>
-              <Title order={2}>Live spot pairs, ranked like an exchange board.</Title>
+              <Title order={2}>Live spot market directory.</Title>
               <Text mt="sm" c="dimmed">
-                Browse enabled USDT pairs, inspect the 24h range and liquidity, and jump directly into the spot terminal.
+                Deposit USDT first, then place spot orders on available pairs.
               </Text>
             </div>
-            <TextInput
-              value={keyword}
-              onChange={(event) => setKeyword(event.currentTarget.value)}
-              placeholder="Search BTC_USDT"
-              size="md"
-              radius="xl"
-            />
+            <TextInput value="USDT quote markets" readOnly size="md" radius="xl" />
           </Group>
         </Card>
 
@@ -108,35 +105,44 @@ const CapitalScreen: React.FC = () => {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {filteredData.map((item) => (
-                <Table.Tr key={item.symbol}>
-                  <Table.Td>
-                    <Stack gap={0}>
-                      <Text fw={700}>{item.symbol.replace("_", "/")}</Text>
-                      <Text size="xs" c="dimmed">Spot</Text>
-                    </Stack>
-                  </Table.Td>
-                  <Table.Td ta="right">{item.lastPrice ? Number(item.lastPrice).toFixed(4) : "--"}</Table.Td>
-                  <Table.Td ta="right" c={(item.changePercent || 0) >= 0 ? "green" : "red"}>
-                    {item.changePercent != null
-                      ? `${item.changePercent >= 0 ? "+" : ""}${Number(item.changePercent).toFixed(2)}%`
-                      : "--"}
-                  </Table.Td>
-                  <Table.Td ta="right">{item.high24h ? Number(item.high24h).toFixed(4) : "--"}</Table.Td>
-                  <Table.Td ta="right">{item.low24h ? Number(item.low24h).toFixed(4) : "--"}</Table.Td>
-                  <Table.Td ta="right">{item.volume24h ? Number(item.volume24h).toFixed(4) : "--"}</Table.Td>
-                  <Table.Td ta="right">
-                    {item.bestBid && item.bestAsk
-                      ? `${Number(item.bestBid).toFixed(2)} / ${Number(item.bestAsk).toFixed(2)}`
-                      : "-- / --"}
-                  </Table.Td>
-                  <Table.Td ta="right">
-                    <Button component={Link} to={`/trade/${item.symbol}`} radius="xl" size="xs">
-                      Trade
-                    </Button>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
+              {filteredData.map((item) => {
+                const isTradeEnabled = String(item.symbol || "").toUpperCase() === "BTC_USDT";
+                return (
+                  <Table.Tr key={item.symbol}>
+                    <Table.Td>
+                      <Stack gap={0}>
+                        <Text fw={700}>{item.symbol.replace("_", "/")}</Text>
+                        <Text size="xs" c="dimmed">Spot</Text>
+                      </Stack>
+                    </Table.Td>
+                    <Table.Td ta="right">{item.lastPrice ? Number(item.lastPrice).toFixed(4) : "--"}</Table.Td>
+                    <Table.Td ta="right" c={(item.changePercent || 0) >= 0 ? "green" : "red"}>
+                      {item.changePercent != null
+                        ? `${item.changePercent >= 0 ? "+" : ""}${Number(item.changePercent).toFixed(2)}%`
+                        : "--"}
+                    </Table.Td>
+                    <Table.Td ta="right">{item.high24h ? Number(item.high24h).toFixed(4) : "--"}</Table.Td>
+                    <Table.Td ta="right">{item.low24h ? Number(item.low24h).toFixed(4) : "--"}</Table.Td>
+                    <Table.Td ta="right">{item.volume24h ? Number(item.volume24h).toFixed(4) : "--"}</Table.Td>
+                    <Table.Td ta="right">
+                      {item.bestBid && item.bestAsk
+                        ? `${Number(item.bestBid).toFixed(2)} / ${Number(item.bestAsk).toFixed(2)}`
+                        : "-- / --"}
+                    </Table.Td>
+                    <Table.Td ta="right">
+                      {isTradeEnabled ? (
+                        <Button component={Link} to={`/trade/${item.symbol}`} radius="xl" size="xs">
+                          Trade
+                        </Button>
+                      ) : (
+                        <Button radius="xl" size="xs" disabled opacity={0.6}>
+                          Coming soon
+                        </Button>
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
             </Table.Tbody>
           </Table>
         </Card>

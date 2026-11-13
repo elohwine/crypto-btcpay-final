@@ -1,6 +1,3 @@
-import { useState, useEffect } from "react";
-
-import { Sparklines, SparklinesLine } from "react-sparklines";
 import { Link } from "react-router-dom";
 
 // interfaces
@@ -10,21 +7,20 @@ interface IProps {
 }
 
 const MarketRow: React.FC<IProps> = ({ item, onSelect }) => {
-  const [color, setColor] = useState<string>("");
-
-  useEffect(() => {
-    if (item.status === 1) {
-      setColor("green");
-    } else {
-      setColor("red");
-    }
-  }, [item.status]);
+  const color = item.status === 1 ? "green" : "red";
+  const isTradeEnabled = String(item?.symbol || "").toUpperCase() === "BTC_USDT";
 
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={() => item.symbol && onSelect?.(item.symbol)}
+      onClick={(event) => {
+        const target = event.target as HTMLElement | null;
+        // #region agent log
+        fetch('http://127.0.0.1:7374/ingest/a2bc4807-abe3-41f5-8205-2f07fd27e9ea',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'0c6170'},body:JSON.stringify({sessionId:'0c6170',hypothesisId:'C',location:'MarketRow.tsx:rowClick',message:'market row clicked',data:{symbol:item.symbol,isTradeEnabled,targetTag:target?.tagName||null,targetClass:target?.className||null,rowScrollWidth:(event.currentTarget as HTMLElement).scrollWidth,rowClientWidth:(event.currentTarget as HTMLElement).clientWidth},timestamp:Date.now()})}).catch(()=>{});
+        // #endregion
+        item.symbol && onSelect?.(item.symbol);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
@@ -53,14 +49,6 @@ const MarketRow: React.FC<IProps> = ({ item, onSelect }) => {
         </p>
       </div>
       <div>
-        <Sparklines data={item.lineChartData} width={50} height={50}>
-          <SparklinesLine
-            style={{ strokeWidth: 2, fill: "none" }}
-            color={color}
-          />
-        </Sparklines>
-      </div>
-      <div>
         <p className="right">
           <strong>
             {item.amount} {item.currency}
@@ -87,14 +75,38 @@ const MarketRow: React.FC<IProps> = ({ item, onSelect }) => {
         </p>
       </div>
       <div>
-        <Link
-          to={item.symbol ? `/trade/${item.symbol}` : "/market"}
-          className="button button-purple button-small"
-          style={{ minWidth: 86, textAlign: "center" }}
-          onClick={(event) => event.stopPropagation()}
-        >
-          {item.actionLabel || "Trade"}
-        </Link>
+        {isTradeEnabled ? (
+          <Link
+            to={item.symbol ? `/trade/${item.symbol}` : "/market"}
+            className="button button-purple button-small"
+            style={{ minWidth: 86, textAlign: "center" }}
+            onClick={(event) => {
+              event.stopPropagation();
+              const link = event.currentTarget as HTMLElement;
+              // #region agent log
+              fetch('http://127.0.0.1:7374/ingest/a2bc4807-abe3-41f5-8205-2f07fd27e9ea',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'0c6170'},body:JSON.stringify({sessionId:'0c6170',hypothesisId:'C',location:'MarketRow.tsx:tradeLink',message:'Trade link clicked',data:{symbol:item.symbol,href:item.symbol?`/trade/${item.symbol}`:'/market',linkWidth:link.offsetWidth,linkHeight:link.offsetHeight},timestamp:Date.now()})}).catch(()=>{});
+              // #endregion
+            }}
+          >
+            {item.actionLabel || "Trade"}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="button button-small"
+            disabled
+            style={{
+              minWidth: 86,
+              textAlign: "center",
+              opacity: 0.6,
+              cursor: "not-allowed",
+            }}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={`Trading disabled for ${item.name}`}
+          >
+            Coming soon
+          </button>
+        )}
       </div>
     </div>
   );

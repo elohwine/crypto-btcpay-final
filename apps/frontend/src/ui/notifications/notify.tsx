@@ -28,7 +28,7 @@ const notify = {
       id: key,
       title: opts?.title || "Success",
       message,
-      color: "teal",
+      color: "blue",
       icon: <IconCheck size={18} />,
       autoClose: opts?.autoClose ?? 7000,
       onClose: opts?.onClose,
@@ -113,7 +113,7 @@ const notify = {
       loading: false,
       title: success ? "Done" : "Failed",
       message: success ? "Finished" : "Operation failed",
-      color: success ? "teal" : "red",
+      color: success ? "blue" : "red",
       icon: success ? <IconCheck size={18} /> : <IconX size={18} />,
       autoClose: 3000,
     });

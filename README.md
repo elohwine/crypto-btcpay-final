@@ -1,4 +1,109 @@
-## Crypto BTCPay Platform (NestJS + Prisma + BTCPay)
+## Crypto platform (NestJS + Prisma + React)
+
+### Current payment flow
+
+The active API uses direct USDT deposits, not BTCPay invoices or webhooks.
+It returns a platform receiving address and exact amount, watches configured
+TRC20/BEP20/ERC20 networks, and verifies transaction IDs on-chain as a fallback.
+The old BTCPay setup instructions below describe legacy infrastructure only.
+`WebhooksModule` is not imported by the active application.
+
+For local development, start PostgreSQL, generate/apply the Prisma schema, and
+run the API and React frontend:
+
+```bash
+pnpm --filter @repo/db exec prisma migrate deploy
+pnpm --filter @repo/db exec prisma generate
+pnpm --filter @repo/api start
+pnpm --filter ./apps/frontend start
+```
+
+Set `DATABASE_URL` for your database and `REACT_APP_API_URL` for the frontend's API
+host. Receiving addresses, token contracts, and chain providers must be configured
+for each enabled network. Never put signing keys in the browser.
+
+### Site operations dashboard
+
+An existing account with the database role `ADMIN` can open `/admin` using
+**Site operations** in the account menu or sidebar. Role checks run against the
+database on every authenticated API request; changing browser storage or JWT
+role claims does not grant access. This dashboard does not manage server
+configuration, private keys, deployments, or administrator roles.
+
+- **Overview:** pending activity and customer account balances by currency.
+  These are stored internal balances, not verified blockchain custody totals.
+- **Deposits:** searchable/paginated records and status filters; review notes
+  are recorded without crediting money. **Verify payment** requires a successful
+  confirmed on-chain transaction for the configured token and receiving address,
+  a matching deposit amount, and a matching sender when one was recorded.
+  Ambiguous ownership is blocked. No offline/manual "mark paid" option exists.
+  EVM transaction-ID verification uses `EVM_MIN_CONFIRMATIONS` (default 3),
+  consistent with the watcher. TRON addresses are case-sensitive.
+- **Withdrawals:** approve/reject pending requests with a decision note. Request
+  creation already deducts the gross amount; approval checks the reservation,
+  not a second available balance. Rejection refunds the reservation exactly once.
+  Decisions, refunds, notifications, and audit entries commit together.
+  **Approval does not broadcast funds.** The dashboard intentionally does not
+  expose the legacy broadcast/monitor actions: those still contain mock EVM
+  broadcasts and time-based completion. Historical transaction/completion fields
+  are shown as recorded, not as freshly verified chain settlement.
+  Wallet addresses shown are current profile addresses, not immutable payout
+  destinations.
+- **Users:** search accounts, view balances, and filter their deposit,
+  withdrawal, and ledger activity. Passwords and refresh tokens are never returned.
+- **Transactions:** exact `deltaMinor` strings with currency and source references.
+  Historical sources use different minor-unit scales, so this view deliberately
+  does not convert or sum them into a balance.
+- **Audit:** read-only history of dashboard decisions, including administrator,
+  target, timestamp, and note. Earlier actions are not retroactively reconstructed.
+- **Announcements:** preview and publish a message to all users' existing
+  Notifications feed. This does not send email or SMS.
+
+All `/api/admin/*` operations require administrator access. List endpoints accept
+`page` (default 1), `pageSize` (default 25, maximum 100), and `q`.
+Deposits/withdrawals also accept `status` and `userId`; transactions accept `userId`.
+Mutations:
+
+```text
+POST /api/admin/deposits/:id/review       { "note": "..." }
+POST /api/admin/deposits/:id/verify       { "note": "...", "txHash": "..." }
+POST /api/admin/withdrawals/:id/approve   { "note": "..." }
+POST /api/admin/withdrawals/:id/reject    { "reason": "..." }
+POST /api/admin/announcements             { "title": "...", "message": "..." }
+```
+
+Notes/reasons must contain 3-2000 characters. Approval now requires a note;
+rejection retains the existing `reason` field. Do not blindly retry mutations
+after a lost response: refresh records and check audit history first.
+
+**Rollout:** back up the database, apply
+`20261021120000_admin_operations` with `prisma migrate deploy`, generate the client,
+then deploy the API before the frontend. The migration only adds `AdminAuditLog`;
+it does not promote users or change balances. The earlier `add_user_role` migration
+must already be present or be applied first. No production deployment is performed
+by local builds/tests.
+
+**Rollback:** roll back the frontend/API first and retain `AdminAuditLog` to
+preserve financial decision history. If the table must be removed, export it
+before dropping it and reconcile Prisma migration history as a separate planned
+database operation. Dropping the table loses its audit history.
+
+**Regression tests:** use an isolated, migrated PostgreSQL database named
+`admin_operations_test` on localhost, never the live database:
+
+```bash
+export TEST_DATABASE_URL="postgresql://USER:PASSWORD@localhost:PORT/admin_operations_test"
+DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @repo/db exec prisma migrate deploy
+pnpm --filter @repo/api run test:admin
+pnpm --filter ./apps/frontend exec tsc --noEmit
+pnpm --filter ./apps/frontend run build
+```
+
+The API tests exercise real HTTP authorization, pagination, reservation checks,
+concurrent decisions, exactly-once refunds/credits, transaction rollback on audit
+failure, chain-verification rejection cases, and announcement delivery.
+
+## Legacy BTCPay setup
 
 A small crypto deposit platform:
 - API (NestJS) creates BTCPay invoices, receives webhooks, and updates a ledger.
@@ -113,5 +218,3 @@ Example:
 ```
 
 If you are migrating from an anonymous volume, inspect the container mounts with `docker inspect <container>` and use `docker run --rm -v OLD_VOL:/from -v NEW_VOL:/to alpine sh -c "cd /from && cp -a . /to"` to copy data into a named volume.
-
-

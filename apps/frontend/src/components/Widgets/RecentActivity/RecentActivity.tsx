@@ -100,7 +100,7 @@ const RecentActivity: React.FC = () => {
         {!user?.id ? (
           <div className="box-horizontal-padding box-vertical-padding">
             <p>Sign in to review your recent spot orders.</p>
-            <Link to="/members/signin" style={{ color: primary, fontWeight: 600 }}>
+            <Link to="/auth" style={{ color: primary, fontWeight: 600 }}>
               Sign in
             </Link>
           </div>

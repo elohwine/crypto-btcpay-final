@@ -1,7 +1,4 @@
-import { useRef, useState } from "react";
-
-// hooks
-import useClickOutside from "../../../hooks/useClickOutside";
+import { useState } from "react";
 
 // components
 import Box from "../../Common/Box";
@@ -12,17 +9,7 @@ interface IProps {
 }
 
 const CoinVertical: React.FC<IProps> = ({ item }) => {
-  const ref = useRef<any>(null);
-
   const [showMore, setShowMore] = useState<boolean>(false);
-  const [menuOpened, setMenuOpened] = useState<boolean>(false);
-
-  useClickOutside(ref, () => setMenuOpened(false));
-
-  /**
-   * Toggles the state of the menu to open or close.
-   */
-  const handleMenuOpen = (): void => setMenuOpened(!menuOpened);
 
   /**
    * Toggles the state of showMore to true or false.
@@ -52,40 +39,8 @@ const CoinVertical: React.FC<IProps> = ({ item }) => {
   return (
     <Box>
       <div className="box-title box-vertical-padding box-horizontal-padding no-select">
-        <div ref={ref} className="flex flex-center flex-space-between">
+        <div className="flex flex-center flex-space-between">
           <p>About</p>
-          <button
-            type="button"
-            className="box-icon pointer"
-            onClick={() => handleMenuOpen()}
-          >
-            <i className="material-icons">more_vert</i>
-          </button>
-
-          {menuOpened && (
-            <div className="box-dropdown">
-              <ul>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">settings</i>
-                    Button 1
-                  </button>
-                </li>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">favorite</i>
-                    Button 2
-                  </button>
-                </li>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">info</i>
-                    Button 3
-                  </button>
-                </li>
-              </ul>
-            </div>
-          )}
         </div>
       </div>
       <div className="widget-coin-vertical box-content-height-nobutton">

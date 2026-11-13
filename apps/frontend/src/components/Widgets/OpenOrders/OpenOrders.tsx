@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import api from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
@@ -28,27 +28,37 @@ const OpenOrders: React.FC<Props> = ({ symbol, compact = false }) => {
   const [orders, setOrders] = useState<SpotOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
+  const pollingRef = useRef(false);
 
   const loadOrders = async () => {
+    if (document.visibilityState === "hidden") return;
+    if (pollingRef.current) return;
     if (!user?.id) {
       setOrders([]);
       setLoading(false);
+      hasLoadedRef.current = false;
       return;
     }
 
-    setLoading(true);
+    if (!hasLoadedRef.current) {
+      setLoading(true);
+    }
+    pollingRef.current = true;
     try {
       const res = await api.get(`/spot/orders/${user.id}`, {
         params: symbol ? { symbol } : undefined,
       });
       const rows = Array.isArray(res.data) ? res.data : [];
       setOrders(rows.filter((row: SpotOrder) => ["OPEN", "PARTIALLY_FILLED"].includes(row.status)));
+      hasLoadedRef.current = true;
     } catch (error: any) {
       if (error?.response?.status !== 401) {
         notify.error("Failed to load open orders");
       }
       setOrders([]);
     } finally {
+      pollingRef.current = false;
       setLoading(false);
     }
   };
@@ -62,7 +72,7 @@ const OpenOrders: React.FC<Props> = ({ symbol, compact = false }) => {
     };
 
     run();
-    const timer = window.setInterval(run, 5000);
+    const timer = window.setInterval(run, 10000);
     return () => {
       mounted = false;
       window.clearInterval(timer);
@@ -95,7 +105,7 @@ const OpenOrders: React.FC<Props> = ({ symbol, compact = false }) => {
         {!user?.id ? (
           <div className="box-horizontal-padding box-vertical-padding">
             <p>Sign in to manage open spot orders.</p>
-            <Link to={`/members/signin?redirect=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>
+            <Link to={`/auth?redirect=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>
               Sign in
             </Link>
           </div>

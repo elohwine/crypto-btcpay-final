@@ -12,74 +12,61 @@ const Navbar: React.FC = () => {
         <Link to="/market">
           <img
             draggable="false"
-            alt="Magnum"
-            src={`${process.env.PUBLIC_URL}/images/logo.png`}
+            alt="Magnum Experts"
+            src={`${process.env.PUBLIC_URL}/images/magnum-experts-logo.svg`}
           />
         </Link>
       </div>
       {/* Show sign in / sign up links for unauthenticated users so landing page has quick access */}
       {!user && (
         <div style={{ padding: "8px 12px", display: "flex", gap: 8 }}>
-          <Link to="/members/signin" className="button button-outline">
+          <Link to="/auth" className="button button-outline">
             Sign in
           </Link>
-          <Link to="/members/signup" className="button button-purple">
+          <Link to="/auth/register" className="button button-purple">
             Sign up
           </Link>
         </div>
       )}
-      <h3>Main menu</h3>
+      <h3>Account</h3>
       <ul>
         <li>
-          <NavbarButton url="/capital" icon="equalizer" title="Capital" />
+          <NavbarButton url="/dashboard" icon="dashboard" title="Home" />
         </li>
         <li>
-          <NavbarButton
-            url="/wallet"
-            icon="account_balance_wallet"
-            title="My wallet"
-          />
+          <NavbarButton url="/mining" icon="trending_up" title="Earn" />
         </li>
         <li>
-          <NavbarButton url="/transactions" icon="sync" title="Transactions" />
+          <NavbarButton url="/deposit" icon="account_balance_wallet" title="Deposit" />
         </li>
         <li>
-          <NavbarButton
-            url="/dashboard"
-            icon="dashboard"
-            title="Deposit / Withdraw"
-          />
+          <NavbarButton url="/withdraw" icon="payments" title="Withdraw" />
         </li>
       </ul>
-      <h3>Others</h3>
+      <h3>More</h3>
       <ul>
+        {user?.role === "ADMIN" && (
+          <li>
+            <NavbarButton url="/admin" icon="admin_panel_settings" title="Site operations" />
+          </li>
+        )}
         <li>
-          <NavbarButton
-            url="/members"
-            icon="account_circle"
-            title="My profile"
-          />
+          <NavbarButton url="/team" icon="groups" title="Team" />
         </li>
         <li>
-          <NavbarButton url="/contacts" icon="contacts" title="Addresses" />
+          <NavbarButton url="/me" icon="account_circle" title="My profile" />
         </li>
         <li>
-          <NavbarButton url="/messages" icon="chat" title="Messages" />
+          <NavbarButton url="/statements" icon="receipt_long" title="Statements" />
         </li>
         <li>
-          <NavbarButton url="/settings" icon="settings" title="Settings" />
+          <NavbarButton url="/notifications" icon="notifications" title="Notifications" />
         </li>
       </ul>
       <div className="copyright">
-        <strong>Magnum</strong>
+        <strong>Magnum Experts</strong>
         <p>
           {new Date().getFullYear()} &copy; All rights reserved.
-          <br />
-          <br />
-          Made with <span>❤</span> by{" "}
-          <a target="_blank" rel="noreferrer" href="https://www.cenksari.com">
-            Cenk SARI
-          </a>
         </p>
       </div>
     </nav>

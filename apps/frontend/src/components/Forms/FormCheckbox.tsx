@@ -10,12 +10,12 @@ const FormCheckbox: React.FC<IProps> = ({ name, text, onChange, checked }) => (
   <label className="checkbox-container">
     {text}
     <input
-      value="0"
+      value="1"
       id={name}
       name={name}
       type="checkbox"
+      checked={checked}
       onChange={onChange}
-      defaultChecked={checked}
     />
     <span className="checkmark" />
   </label>

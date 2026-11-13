@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="72" viewBox="0 0 320 72" fill="none">
+  <rect x="1" y="1" width="318" height="70" rx="18" fill="#0B1528" stroke="#2B78C6" stroke-width="2"/>
+  <circle cx="37" cy="36" r="19" fill="#2B78C6"/>
+  <path d="M27 27h20v18h-4v-9l-6 7-6-7v9h-4V27Z" fill="#ffffff"/>
+  <text x="66" y="52" fill="#F7FBFF" font-family="Poppins, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="1.2">MAGNUM EXPERTS</text>
+</svg>

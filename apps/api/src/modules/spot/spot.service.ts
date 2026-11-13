@@ -1,10 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import axios from 'axios';
 import { SpotOrderSide, SpotOrderType } from './dto/spot.dto';
 
 @Injectable()
 export class SpotService {
   private readonly markets = this.resolveMarkets();
+  private readonly tradableMarkets = this.resolveTradableMarkets();
+  private readonly krakenBaseUrl = process.env.KRAKEN_API_URL || 'https://api.kraken.com/0/public';
   constructor(@Inject('PRISMA') private prisma: PrismaClient) {}
 
   async getBalances(userId: string) {
@@ -83,20 +86,24 @@ export class SpotService {
           ? Number(quantities.reduce((total: number, quantity: number) => total + quantity, 0).toFixed(8))
           : null;
 
+        const liveQuote = await this.getKrakenMarketSnapshot(symbol).catch(() => null);
+
         return {
           symbol,
-          lastPrice: lastTrade?.price ?? null,
-          lastTradeAt: lastTrade?.createdAt ?? null,
-          changePercent,
-          high24h,
-          low24h,
-          volume24h,
+          lastPrice: liveQuote?.lastPrice ?? lastTrade?.price ?? null,
+          lastTradeAt: liveQuote?.lastTradeAt ?? lastTrade?.createdAt ?? null,
+          changePercent: liveQuote?.changePercent ?? changePercent,
+          high24h: liveQuote?.high24h ?? high24h,
+          low24h: liveQuote?.low24h ?? low24h,
+          volume24h: liveQuote?.volume24h ?? volume24h,
           ...(includeOrderBookTop
             ? {
-                bestBid: bestBid?.price ?? null,
-                bestAsk: bestAsk?.price ?? null,
+                bestBid: liveQuote?.bestBid ?? bestBid?.price ?? null,
+                bestAsk: liveQuote?.bestAsk ?? bestAsk?.price ?? null,
                 spread:
-                  bestBid && bestAsk
+                  liveQuote?.bestBid && liveQuote?.bestAsk
+                    ? Number((liveQuote.bestAsk - liveQuote.bestBid).toFixed(8))
+                    : bestBid && bestAsk
                     ? Number((bestAsk.price - bestBid.price).toFixed(8))
                     : null,
               }
@@ -110,6 +117,17 @@ export class SpotService {
   async getOrderBook(symbol: string, depth = 20) {
     const db: any = this.prisma as any;
     const normalized = this.normalizeSymbol(symbol);
+
+    const liveOrderBook = await this.getKrakenOrderBook(normalized, depth).catch(() => null);
+    if (liveOrderBook) {
+      return {
+        symbol: normalized,
+        bids: liveOrderBook.bids,
+        asks: liveOrderBook.asks,
+        updatedAt: liveOrderBook.updatedAt,
+      };
+    }
+
     const [bids, asks] = await Promise.all([
       db.spotOrder.findMany({
         where: {
@@ -144,6 +162,12 @@ export class SpotService {
   async getTrades(symbol: string, limit = 50) {
     const db: any = this.prisma as any;
     const normalized = this.normalizeSymbol(symbol);
+
+    const liveTrades = await this.getKrakenRecentTrades(normalized, limit).catch(() => null);
+    if (liveTrades) {
+      return { symbol: normalized, trades: liveTrades };
+    }
+
     return {
       symbol: normalized,
       trades: await db.spotTrade.findMany({
@@ -176,6 +200,9 @@ export class SpotService {
   }) {
     const db: any = this.prisma as any;
     const symbol = this.normalizeSymbol(input.symbol);
+    if (!this.tradableMarkets.includes(symbol)) {
+      throw new Error(`trading is currently disabled for ${symbol}`);
+    }
     const [baseCurrency, quoteCurrency] = symbol.split('_');
     const requestedQuantity = Number(Number(input.quantity).toFixed(8));
     const requestedPrice = input.price == null ? null : Number(Number(input.price).toFixed(8));
@@ -385,28 +412,99 @@ export class SpotService {
     return String(currency || '').trim().toUpperCase();
   }
 
+  private marketToKrakenSymbol(symbol: string) {
+    const normalized = String(symbol || '').toUpperCase().replace(/[_\-\/]/g, '');
+    return normalized === 'BTCUSDT' ? 'XBTUSDT' : normalized === 'TRXUSDT' ? 'TRXUSD' : normalized;
+  }
+
+  private async getKrakenMarketSnapshot(symbol: string) {
+    const pair = this.marketToKrakenSymbol(symbol);
+    const response = await axios.get(`${this.krakenBaseUrl}/Ticker`, { params: { pair } });
+    const result = response?.data?.result || {};
+    const ticker = result[Object.keys(result)[0]] || {};
+    const lastPrice = Number(ticker?.c?.[0] || 0);
+    const bestAsk = Number(ticker?.a?.[0] || 0);
+    const bestBid = Number(ticker?.b?.[0] || 0);
+    const high24h = Number(ticker?.h?.[1] || ticker?.h?.[0] || 0);
+    const low24h = Number(ticker?.l?.[1] || ticker?.l?.[0] || 0);
+    const volume24h = Number(ticker?.v?.[1] || ticker?.v?.[0] || 0);
+    const openPrice = Number(ticker?.o || 0);
+    const changePercent = openPrice > 0 ? ((lastPrice - openPrice) / openPrice) * 100 : 0;
+
+    if (!lastPrice) throw new Error(`Kraken returned no ticker for ${pair}`);
+
+    return {
+      lastPrice: Number.isFinite(lastPrice) && lastPrice > 0 ? lastPrice : null,
+      lastTradeAt: new Date().toISOString(),
+      changePercent: Number.isFinite(changePercent) ? changePercent : null,
+      high24h: Number.isFinite(high24h) && high24h > 0 ? high24h : null,
+      low24h: Number.isFinite(low24h) && low24h > 0 ? low24h : null,
+      volume24h: Number.isFinite(volume24h) && volume24h > 0 ? volume24h : null,
+      bestBid: Number.isFinite(bestBid) && bestBid > 0 ? bestBid : null,
+      bestAsk: Number.isFinite(bestAsk) && bestAsk > 0 ? bestAsk : null,
+    };
+  }
+
+  private async getKrakenRecentTrades(symbol: string, limit: number) {
+    const pair = this.marketToKrakenSymbol(symbol);
+    const res = await axios.get(`${this.krakenBaseUrl}/Trades`, { params: { pair } });
+    const result = res?.data?.result || {};
+    const rawTrades = Array.isArray(result[Object.keys(result).find((key) => key !== 'last') || ''])
+      ? result[Object.keys(result).find((key) => key !== 'last') || ''].slice(-Math.min(limit, 1000))
+      : [];
+    return rawTrades.map((trade: any) => ({
+      id: `${symbol}-${trade?.[2] ?? Date.now()}`,
+      symbol,
+      price: Number(trade?.[0] ?? 0),
+      quantity: Number(trade?.[1] ?? 0),
+      side: trade?.[3] === 's' ? 'SELL' : 'BUY',
+      createdAt: new Date(Number(trade?.[2] ?? Date.now() / 1000) * 1000).toISOString(),
+    }));
+  }
+
+  private async getKrakenOrderBook(symbol: string, depth: number) {
+    const pair = this.marketToKrakenSymbol(symbol);
+    const count = Math.max(1, Math.min(depth, 1000));
+    const res = await axios.get(`${this.krakenBaseUrl}/Depth`, { params: { pair, count } });
+    const result = res?.data?.result || {};
+    const book = result[Object.keys(result)[0]] || {};
+    return {
+      bids: Array.isArray(book.bids)
+        ? book.bids.slice(0, depth).map((level: any) => ({
+            price: Number(level?.[0] ?? 0),
+            quantity: Number(level?.[1] ?? 0),
+          }))
+        : [],
+      asks: Array.isArray(book.asks)
+        ? book.asks.slice(0, depth).map((level: any) => ({
+            price: Number(level?.[0] ?? 0),
+            quantity: Number(level?.[1] ?? 0),
+          }))
+        : [],
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
   private resolveMarkets() {
     const configured = String(process.env.SPOT_MARKETS || '')
       .split(',')
-      .map((value) => value.trim().toUpperCase().replace('/', '_').replace('-', '_'))
+      .map((part) => part.trim().toUpperCase().replace('/', '_').replace('-', '_'))
       .filter(Boolean);
 
-    if (configured.length > 0) {
-      return Array.from(new Set(configured));
-    }
+    const defaults = ['BTC_USDT', 'ETH_USDT', 'ADA_USDT', 'TRX_USDT'];
+    const markets = configured.length > 0 ? configured : defaults;
+    return Array.from(new Set(markets));
+  }
 
-    return [
-      'BTC_USDT',
-      'ETH_USDT',
-      'TRX_USDT',
-      'SOL_USDT',
-      'XRP_USDT',
-      'ADA_USDT',
-      'DOGE_USDT',
-      'BNB_USDT',
-      'LTC_USDT',
-      'AVAX_USDT',
-    ];
+  private resolveTradableMarkets() {
+    const configured = String(process.env.SPOT_TRADABLE_MARKETS || '')
+      .split(',')
+      .map((part) => part.trim().toUpperCase().replace('/', '_').replace('-', '_'))
+      .filter(Boolean);
+
+    const defaults = ['BTC_USDT'];
+    const requested = configured.length > 0 ? configured : defaults;
+    return requested.filter((symbol) => this.markets.includes(symbol));
   }
 
   private async ensureDefaultBalances(userId: string, tx: any) {

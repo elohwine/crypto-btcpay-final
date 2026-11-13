@@ -1,10 +1,11 @@
 import { useState } from "react";
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 // hooks
 import useFormEvents from "../../hooks/useFormEvents";
 import { useAuth } from "../../lib/auth";
+import { notify } from "../../ui/notifications/notify";
 
 // components
 import Box from "../../components/Common/Box";
@@ -38,6 +39,7 @@ interface IFormProps {
 const SignupScreen: React.FC = () => {
   const { onlyEmail } = useFormEvents();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { signup } = useAuth();
 
   const [formValues, setFormValues] = useState<IFormProps>({
@@ -55,6 +57,7 @@ const SignupScreen: React.FC = () => {
     agreeToPolicies2: false,
     agreeToPolicies3: false,
   });
+  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
   /**
@@ -99,6 +102,14 @@ const SignupScreen: React.FC = () => {
     e: React.FormEvent<HTMLFormElement>
   ): Promise<void> => {
     e.preventDefault();
+    if (!formValues.agreeToPolicies1) {
+      notify.error("You must accept policies to continue");
+      return;
+    }
+    if (formValues.password !== formValues.password1) {
+      notify.error("Password confirmation does not match");
+      return;
+    }
     setIsLoading(true);
     try {
       await signup(
@@ -106,7 +117,9 @@ const SignupScreen: React.FC = () => {
         formValues.password,
         formValues.name,
         formValues.dateOfBirth || undefined,
-        formValues.phone
+        formValues.phone,
+        rememberMe,
+        searchParams.get("invite_code") || undefined
       );
       navigate("/dashboard");
     } catch (error) {
@@ -118,22 +131,22 @@ const SignupScreen: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="flex flex-center">
-        <div className="login no-select">
+      <div className="flex flex-center full-height auth-shell">
+        <div className="login auth-panel no-select">
           <Box>
             <div className="box-vertical-padding box-horizontal-padding">
               <div>
                 <div className="form-logo center">
                   <img
                     draggable="false"
-                    alt="Magnum"
-                    src={`${process.env.PUBLIC_URL}/images/logo.png`}
+                     alt="Magnum Experts"
+                    src={`${process.env.PUBLIC_URL}/images/magnum-experts-logo.svg`}
                   />
                 </div>
                 <h1 className="form-title center">Sign up</h1>
                 <p className="form-desc center">
-                  Please enter the information below. We will send your
-                  activation details to your phone number.
+                  Create your account to access dashboard, balances,
+                  and spot trading tools.
                 </p>
                 <form noValidate className="form" onSubmit={handleSubmit}>
                   <div className="form-elements">
@@ -247,15 +260,32 @@ const SignupScreen: React.FC = () => {
                       </div>
                     </div>
                     <div className="form-line">
+                      <div className="full-width">
+                        <FormCheckbox
+                          name="rememberMe"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          text="Remember me on this device"
+                        />
+                      </div>
+                    </div>
+                    <div className="form-line">
                       <div className="buttons">
-                        <FormButton text="Sign up" disabled={isLoading} />
+                        <FormButton text="Sign up" disabled={isLoading || !formValues.agreeToPolicies1} />
                       </div>
                     </div>
                     <div className="form-line">
                       <div className="center">
                         <p>
-                          Do you have an account? <Link to="/">Sign in</Link>.
+                          Do you have an account? <Link to="/auth">Sign in</Link>.
                         </p>
+                      </div>
+                    </div>
+                    <div className="form-line">
+                      <div className="links">
+                        <Link to="/terms">Terms</Link>
+                        <Link to="/privacy">Privacy</Link>
+                        <Link to="/support">Support</Link>
                       </div>
                     </div>
                   </div>

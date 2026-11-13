@@ -3,9 +3,6 @@ import { useRef, useState } from "react";
 // lib
 import { useAuth } from "../../../lib/auth";
 
-// hooks
-import useClickOutside from "../../../hooks/useClickOutside";
-
 // components
 import Box from "../../Common/Box";
 import { Avatar, Indicator } from "@mantine/core";
@@ -15,16 +12,7 @@ import MyAssets from "../MyAssets/MyAssets";
 const Profile: React.FC = () => {
   const ref = useRef<any>(null);
 
-  const [menuOpened, setMenuOpened] = useState<boolean>(false);
-
   const { user } = useAuth();
-
-  useClickOutside(ref, () => setMenuOpened(false));
-
-  /**
-   * Toggles the state of the menu to open or close.
-   */
-  const handleMenuOpen = (): void => setMenuOpened(!menuOpened);
 
   const { primary } = useAppTheme();
 
@@ -32,38 +20,7 @@ const Profile: React.FC = () => {
     <Box>
       <div className="box-title box-vertical-padding box-horizontal-padding no-select">
         <div ref={ref} className="flex flex-center flex-space-between">
-          <button
-            type="button"
-            className="box-icon pointer"
-            onClick={() => handleMenuOpen()}
-          >
-            <i className="material-icons">more_vert</i>
-          </button>
-
-          {menuOpened && (
-            <div className="box-dropdown">
-              <ul>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">settings</i>
-                    Button 1
-                  </button>
-                </li>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">favorite</i>
-                    Button 2
-                  </button>
-                </li>
-                <li>
-                  <button type="button">
-                    <i className="material-icons">info</i>
-                    Button 3
-                  </button>
-                </li>
-              </ul>
-            </div>
-          )}
+          <span className="gray">Profile</span>
         </div>
       </div>
       <div

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Spot Trading Visual</title>
+  <desc id="desc">Stylized BTC USDT trading interface with candlestick chart and order bars.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f2a68" />
+      <stop offset="60%" stop-color="#1d4ed8" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1735" stop-opacity="0.86" />
+      <stop offset="100%" stop-color="#081126" stop-opacity="0.78" />
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="800" rx="36" fill="url(#bg)" />
+  <circle cx="960" cy="120" r="180" fill="#ffffff" fill-opacity="0.08" />
+  <circle cx="1050" cy="230" r="110" fill="#ffffff" fill-opacity="0.07" />
+
+  <rect x="70" y="90" width="1060" height="620" rx="28" fill="url(#panel)" stroke="#dbeafe" stroke-opacity="0.18" />
+
+  <text x="120" y="160" fill="#e2e8f0" font-family="Poppins, Arial, sans-serif" font-size="40" font-weight="700">BTC / USDT</text>
+  <text x="120" y="205" fill="#93c5fd" font-family="Poppins, Arial, sans-serif" font-size="24" font-weight="500">Live Spot Trading</text>
+
+  <g transform="translate(120 250)">
+    <rect x="0" y="0" width="700" height="320" rx="16" fill="#0a142f" stroke="#93c5fd" stroke-opacity="0.22" />
+    <polyline points="20,250 95,220 150,230 230,160 310,170 380,120 460,150 540,80 620,110 680,60"
+      fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+
+    <g fill="#22c55e">
+      <rect x="90" y="185" width="22" height="52" rx="4" />
+      <rect x="210" y="135" width="22" height="70" rx="4" />
+      <rect x="360" y="95" width="22" height="88" rx="4" />
+      <rect x="525" y="55" width="22" height="110" rx="4" />
+    </g>
+
+    <g fill="#f97316">
+      <rect x="150" y="200" width="22" height="40" rx="4" />
+      <rect x="275" y="150" width="22" height="60" rx="4" />
+      <rect x="430" y="135" width="22" height="65" rx="4" />
+      <rect x="620" y="90" width="22" height="80" rx="4" />
+    </g>
+  </g>
+
+  <g transform="translate(860 250)">
+    <rect x="0" y="0" width="220" height="320" rx="16" fill="#0a142f" stroke="#93c5fd" stroke-opacity="0.22" />
+    <text x="24" y="42" fill="#e2e8f0" font-family="Poppins, Arial, sans-serif" font-size="20" font-weight="700">Order Book</text>
+    <rect x="24" y="70" width="172" height="14" rx="7" fill="#ef4444" fill-opacity="0.75" />
+    <rect x="24" y="95" width="148" height="14" rx="7" fill="#ef4444" fill-opacity="0.62" />
+    <rect x="24" y="120" width="166" height="14" rx="7" fill="#ef4444" fill-opacity="0.52" />
+    <rect x="24" y="166" width="180" height="14" rx="7" fill="#22c55e" fill-opacity="0.84" />
+    <rect x="24" y="191" width="156" height="14" rx="7" fill="#22c55e" fill-opacity="0.68" />
+    <rect x="24" y="216" width="138" height="14" rx="7" fill="#22c55e" fill-opacity="0.58" />
+    <text x="24" y="280" fill="#93c5fd" font-family="Poppins, Arial, sans-serif" font-size="18" font-weight="600">Spread: 0.1200</text>
+  </g>
+</svg>

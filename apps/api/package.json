@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "test:admin": "pnpm run build && node --test test/admin-operations.test.cjs",
     "start:prod": "node dist/main.js",
     "start": "ts-node-dev --respawn --transpile-only src/main.ts"
   },

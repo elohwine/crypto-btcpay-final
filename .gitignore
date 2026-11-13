@@ -26,8 +26,6 @@ apps/api/dist/
 
 # prisma
 /prisma/dev.db
-packages/db/prisma/migrations/
-
 # local logs
 logs/
 
@@ -42,4 +40,3 @@ btcpay-plugins/
 
 # misc
 coverage/
-

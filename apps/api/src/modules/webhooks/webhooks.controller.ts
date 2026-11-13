@@ -1,14 +1,14 @@
 import { Controller, Post, Req, Res, Inject } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { BtcpayService } from '../btcpay/btcpay.service';
-import { LedgerService } from '../ledger/ledger.service';
+import { DepositsService } from '../deposits/deposits.service';
 
 @Controller('api/webhooks')
 export class WebhooksController {
   constructor(
     @Inject('PRISMA') private prisma: PrismaClient,
     private btcpayService: BtcpayService,
-    private ledgerService: LedgerService,
+    private depositsService: DepositsService,
   ){}
 
   @Post('btcpay')
@@ -29,17 +29,16 @@ export class WebhooksController {
       // process invoice status
       const status = payload?.status || payload?.data?.status;
       const invoiceId = payload?.invoiceId || payload?.id || payload?.data?.id;
-      if(status === 'complete' || status === 'paid'){
+      const normalized = String(status || '').toLowerCase();
+      if(invoiceId && (normalized === 'complete' || normalized === 'paid' || normalized === 'settled')){
         const dep = await this.prisma.deposit.findUnique({ where: { invoiceId } });
         if(dep && dep.status !== 'CONFIRMED'){
-          await this.prisma.deposit.update({ where: { id: dep.id }, data: { status: 'CONFIRMED', btcpayStatus: status, confirmedAt: new Date() } });
-          console.log(`[Webhooks] deposit confirmed -> depositId=${dep.id} invoiceId=${invoiceId} amount=${dep.amount}`);
-          const amountDecimal = dep.amount || (payload?.data?.amount?.value ? Number(payload.data.amount.value) : 0);
-          // For TRON USDT (default decimals 6) convert to minor units using env override
-          const decimals = Number(process.env.TRON_USDT_DECIMALS || 6);
-          const minor = Math.round((amountDecimal || 0) * Math.pow(10, decimals));
-          await this.ledgerService.post(null, `Assets:Custody:${dep.currency}`, BigInt(minor), dep.currency, 'deposit', dep.id);
-          await this.ledgerService.post(dep.userId, `Liabilities:User:${dep.userId}:${dep.currency}`, BigInt(-minor), dep.currency, 'deposit', dep.id);
+          const paidAmount = payload?.data?.amount?.value != null ? Number(payload.data.amount.value) : null;
+          await this.depositsService.confirmDeposit(dep.id, {
+            amount: paidAmount && paidAmount > 0 ? paidAmount : null,
+            source: 'btcpay',
+          });
+          console.log(`[Webhooks] deposit confirmed -> depositId=${dep.id} invoiceId=${invoiceId}`);
         }
       }
       await this.prisma.webhookEvent.update({ where: { eventId }, data: { processed: true } });

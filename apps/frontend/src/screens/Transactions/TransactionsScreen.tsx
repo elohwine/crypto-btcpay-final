@@ -1,95 +1,60 @@
-import { useState, useEffect } from "react";
-
-// components
+import { useEffect, useMemo, useState } from "react";
 import SiteLayout from "../../layouts/SiteLayout";
 import Header from "../../components/Header/Header";
 import TopBar from "../../components/Tables/TopBar/TopBar";
-import TransactionRow from "../../components/Tables/Transactions/TransactionRow";
+import api from "../../lib/api";
 
-// interfaces
-interface ITransaction {
-  id: number;
-  to: string;
-  type: number;
-  date: string;
-  from: string;
-  coin: string;
-  icon: string;
-  amount: string;
-  status: number;
-  toPicture: string;
-  transaction: string;
-}
-
-// variables
-const dataArray: ITransaction[] = [
-  {
-    id: 1,
-    type: 2,
-    transaction: "12415346563475",
-    date: "2/5/2020 06:24:45",
-    from: "Tarık",
-    to: "Cenk",
-    toPicture: "https://www.cenksari.com/content/profile.jpg",
-    coin: "Bitcoin",
-    icon: "https://icons.iconarchive.com/icons/cjdowner/cryptocurrency-flat/256/Bitcoin-BTC-icon.png",
-    amount: "5.553",
-    status: 1,
-  },
-  {
-    id: 2,
-    type: 2,
-    transaction: "12453465987451",
-    date: "3/5/2020 18:35:12",
-    from: "Tarık",
-    to: "Cenk",
-    toPicture: "https://www.cenksari.com/content/profile.jpg",
-    coin: "Etherium",
-    icon: "https://icons.iconarchive.com/icons/cjdowner/cryptocurrency-flat/1024/Ethereum-ETH-icon.png",
-    amount: "3.000",
-    status: 2,
-  },
-  {
-    id: 3,
-    type: 1,
-    transaction: "24153459987415",
-    date: "4/5/2020 13:42:01",
-    from: "Cenk",
-    to: "Tarık",
-    toPicture: "",
-    coin: "Tether",
-    icon: "https://icons.iconarchive.com/icons/cjdowner/cryptocurrency-flat/1024/Tether-USDT-icon.png",
-    amount: "158",
-    status: 3,
-  },
-];
+type StatementRow = {
+  id: string;
+  source: string;
+  wallet: string;
+  direction: "IN" | "OUT";
+  amount: number;
+  status: string;
+  createdAt: string;
+};
 
 const TransactionsScreen: React.FC = () => {
-  const [data, setData] = useState<ITransaction[]>([]);
+  const [data, setData] = useState<StatementRow[]>([]);
   const [keyword, setKeyword] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    setData(dataArray);
+    let mounted = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const res = await api.get("/auth/me/statements");
+        if (!mounted) return;
+        const rows = Array.isArray(res.data) ? (res.data as StatementRow[]) : [];
+        setData(rows);
+      } catch {
+        if (!mounted) return;
+        setData([]);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    load();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  /**
-   * Handles the search input value change.
-   *
-   * @param {React.ChangeEvent<HTMLInputElement>} e - The input change event.
-   * @returns {void}
-   */
-  const handleSearchValue = (e: React.ChangeEvent<HTMLInputElement>): void => {
-    const { value } = e.target;
+  const filtered = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    if (!q) return data;
+    return data.filter((item) => {
+      const hay = `${item.source} ${item.wallet} ${item.status} ${item.id}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [data, keyword]);
 
-    setKeyword(value);
+  const handleSearchValue = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    setKeyword(e.target.value);
   };
 
-  /**
-   * Handles the search form submission.
-   *
-   * @param {React.FormEvent<HTMLFormElement>} e - The form submission event.
-   * @returns {void}
-   */
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
   };
@@ -103,28 +68,39 @@ const TransactionsScreen: React.FC = () => {
         searchOnChange={handleSearchValue}
       />
 
-      {data && data.length > 0 && (
+      {loading ? (
+        <div className="box-horizontal-padding box-vertical-padding">
+          <p>Loading transactions...</p>
+        </div>
+      ) : filtered.length > 0 ? (
         <table className="data-table">
           <thead>
             <tr>
-              <th aria-label="empty" className="left">
-                &nbsp;
-              </th>
-              <th className="left responsive-hide">Order</th>
+              <th className="left">Type</th>
+              <th className="left">Wallet</th>
               <th className="left responsive-hide">Date</th>
-              <th className="left">From</th>
-              <th className="left">To</th>
-              <th className="left">Coin</th>
+              <th className="center">Direction</th>
               <th className="center">Amount</th>
               <th className="center">Status</th>
             </tr>
           </thead>
           <tbody>
-            {data.map((item: ITransaction) => (
-              <TransactionRow key={item.id.toString()} item={item} />
+            {filtered.map((item) => (
+              <tr key={item.id}>
+                <td className="left">{item.source}</td>
+                <td className="left">{item.wallet}</td>
+                <td className="left responsive-hide">{new Date(item.createdAt).toLocaleString()}</td>
+                <td className="center">{item.direction}</td>
+                <td className="center">{Number(item.amount || 0).toFixed(2)}</td>
+                <td className="center">{item.status}</td>
+              </tr>
             ))}
           </tbody>
         </table>
+      ) : (
+        <div className="box-horizontal-padding box-vertical-padding">
+          <p>No transaction records found.</p>
+        </div>
       )}
     </SiteLayout>
   );

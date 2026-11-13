@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  AspectRatio,
   AppShell,
   Badge,
   Box,
@@ -8,6 +9,7 @@ import {
   Container,
   Grid,
   Group,
+  Image,
   SimpleGrid,
   Stack,
   Text,
@@ -17,6 +19,8 @@ import {
 import { Link } from "react-router-dom";
 import { IconChartLine, IconShield, IconTrendingUp, IconWallet } from "@tabler/icons-react";
 import api from "../../lib/api";
+import ThemeSwitch from "../../components/ThemeSwitch/ThemeSwitch";
+import { useMantineColorScheme } from "../../lib/themeUtils";
 
 type MarketRow = {
   symbol: string;
@@ -35,44 +39,44 @@ type Announcement = {
 
 const announcements: Announcement[] = [
   {
-    title: "FYC token subscription now open",
-    date: "2026-06-30",
+    title: "USDT deposits are open",
+    date: "2026-10-08",
     body:
-      "Platform token subscriptions, VIP perks, and future ecosystem rewards are highlighted on the home page, mirroring the exchange-style announcement feed.",
+      "Send USDT from Binance, OKX, MEXC, or any wallet on TRC20 or BEP20. Confirmed transfers land in your earnings balance.",
   },
   {
-    title: "Security upgrades in progress",
-    date: "2026-05-16",
+    title: "BTC/USDT copy trading",
+    date: "2026-10-08",
     body:
-      "The platform emphasizes account safety, login protection, and secure asset storage across the exchange flow.",
+      "Trade Now opens the BTC/USDT copy-trading terminal. Other pairs stay visible and are marked coming soon.",
   },
   {
-    title: "New user rewards and trial funds",
-    date: "2026-07-01",
+    title: "Earnings drop twice a day",
+    date: "2026-10-08",
     body:
-      "The landing page now directs users to sign up and immediately enter the spot terminal with a cleaner onboarding path.",
+      "Compounding profit is added at 07:00 and 15:00 UTC. The home countdown shows when the next session is paid.",
   },
 ];
 
 const featureCards = [
   {
-    title: "Spot Trading",
-    body: "200+ pairs on the reference site, mirrored here by a live spot terminal, order book, trades, and balances.",
+    title: "BTC/USDT copy trading",
+    body: "The live terminal shows the BTC/USDT order book, recent trades, and a direct place-order form.",
     icon: IconChartLine,
   },
   {
-    title: "Buy and Sell",
-    body: "The platform flow now centers on live market pricing and order entry rather than deposits-first banking UI.",
+    title: "USDT from any wallet",
+    body: "Deposit from an exchange or a personal wallet. Paste a transaction id if you already sent it.",
     icon: IconWallet,
   },
   {
-    title: "Account Security",
-    body: "Authentication, protected routes, and user balance handling remain part of the app-wide foundation.",
+    title: "Account security",
+    body: "Sign-in protects balances, withdrawals, and the compounding account.",
     icon: IconShield,
   },
   {
-    title: "User Center",
-    body: "Dashboard and profile views now show balances, recent orders, and a direct route into the market terminal.",
+    title: "Twice-daily earnings",
+    body: "Move USDT into compounding and each session profit is added to your earnings balance.",
     icon: IconTrendingUp,
   },
 ];
@@ -83,10 +87,34 @@ const marketTabs = [
   { key: "gainers", label: "Top Gainers" },
 ] as const;
 
+const pageImages = {
+  hero:
+    "https://images.pexels.com/photos/39449170/pexels-photo-39449170.jpeg?auto=compress&cs=tinysrgb&w=1600",
+  marketPanel:
+    "https://images.pexels.com/photos/38375328/pexels-photo-38375328.jpeg?auto=compress&cs=tinysrgb&w=1400",
+  sectionChart:
+    "https://images.pexels.com/photos/10628032/pexels-photo-10628032.png?auto=compress&cs=tinysrgb&w=1200",
+};
+
 const LandingPage: React.FC = () => {
   const theme = useMantineTheme();
-  const primary = theme.colors[theme.primaryColor][6];
-  const primaryLight = theme.colors[theme.primaryColor][1];
+  const { colorScheme } = useMantineColorScheme();
+  const isDark = colorScheme === "dark";
+  const primary = theme.colors[theme.primaryColor][isDark ? 5 : 6];
+  const primaryDeep = theme.colors[theme.primaryColor][isDark ? 7 : 8];
+  const pageBg = isDark ? "var(--bg, #0f172a)" : "var(--bg, #f8fafc)";
+  const surface = isDark ? "rgba(15,23,42,0.72)" : "rgba(255,255,255,0.92)";
+  const surfaceSoft = isDark ? "rgba(15,23,42,0.48)" : "rgba(255,255,255,0.72)";
+  const textPrimary = isDark ? "#f8fafc" : "#0f172a";
+  const textMuted = isDark ? "rgba(248,250,252,0.72)" : "#475569";
+  const statCard = {
+    background: isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.92)",
+    border: `1px solid ${isDark ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.12)"}`,
+  };
+  const marketCard = {
+    background: isDark ? "rgba(15,23,42,0.55)" : "#f8fafc",
+    border: `1px solid ${isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)"}`,
+  };
   const [marketRows, setMarketRows] = useState<MarketRow[]>([]);
   const [activeTab, setActiveTab] = useState<(typeof marketTabs)[number]["key"]>("hot");
 
@@ -134,11 +162,39 @@ const LandingPage: React.FC = () => {
   return (
     <AppShell padding={0}>
       <Box
+        py="sm"
+        px="lg"
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 50,
+          background: isDark ? "rgba(2,6,23,0.8)" : "rgba(255,255,255,0.9)",
+          backdropFilter: "blur(14px)",
+          borderBottom: "1px solid var(--surface-border, rgba(148,163,184,0.22))",
+        }}
+      >
+        <Container size="xl">
+          <Group justify="space-between" align="center" wrap="wrap">
+            <Stack gap={0}>
+              <Text fw={700} size="sm" tt="uppercase" style={{ letterSpacing: "0.12em", color: primary }}>
+                Magnum
+              </Text>
+              <Text size="xs" c="dimmed">
+                Live BTC/USDT market terminal
+              </Text>
+            </Stack>
+            <ThemeSwitch />
+          </Group>
+        </Container>
+      </Box>
+
+      <Box
         py={72}
         style={{
-          background:
-            "linear-gradient(180deg, rgba(16,24,40,0.96) 0%, rgba(15,23,42,0.88) 100%)",
-          color: "white",
+          background: isDark
+            ? "linear-gradient(180deg, rgba(16,24,40,0.96) 0%, rgba(15,23,42,0.88) 100%)"
+            : "linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)",
+          color: textPrimary,
         }}
       >
         <Container size="xl">
@@ -147,59 +203,102 @@ const LandingPage: React.FC = () => {
               <Badge variant="light" color="blue" size="lg" mb="md">
                 Spot Trading Platform
               </Badge>
-              <Title order={1} size={56} style={{ lineHeight: 1.05, maxWidth: 780 }}>
-                The most trustworthy place to trade digital assets.
+              <Title order={1} style={{ fontSize: "clamp(2rem, 6vw, 3.5rem)", lineHeight: 1.05, maxWidth: 780, color: textPrimary }}>
+                Deposit USDT and copy trade BTC/USDT.
               </Title>
-              <Text size="lg" mt="lg" style={{ maxWidth: 680, color: "rgba(255,255,255,0.82)" }}>
-                The home page now behaves like an exchange hub: live market data, announcements, account access, and a direct path into the spot terminal.
+              <Text size="lg" mt="lg" style={{ maxWidth: 680, color: textMuted }}>
+                Fund from Binance, OKX, MEXC, or any wallet. Compounding profit is paid into earnings twice a day.
               </Text>
               <Group mt="xl" gap="md">
-                <Button size="lg" radius="md" component={Link} to="/market">
-                  Open Spot Market
+                <Button size="lg" radius="md" component={Link} to="/trade/BTC_USDT">
+                  Open BTC/USDT
                 </Button>
-                <Button size="lg" radius="md" component={Link} to="/dashboard" variant="white" color="dark">
+                <Button size="lg" radius="md" component={Link} to="/dashboard" variant="default">
                   View Dashboard
                 </Button>
-                <Button size="lg" radius="md" component={Link} to="/members/signup" variant="outline" style={{ color: "white", borderColor: "rgba(255,255,255,0.35)" }}>
+                <Button size="lg" radius="md" component={Link} to="/members/signup" variant="outline" color="blue">
                   Sign Up
                 </Button>
               </Group>
 
               <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md" mt={36}>
-                <Card radius="lg" p="md" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)" }}>
-                  <Text size="xs" tt="uppercase" style={{ color: "rgba(255,255,255,0.64)" }}>
+                <Card radius="lg" p="md" style={statCard}>
+                  <Text size="xs" tt="uppercase" style={{ color: textMuted }}>
                     Live pairs
                   </Text>
-                  <Title order={3} c="white">
+                  <Title order={3} c={textPrimary}>
                     {marketSummary}+
                   </Title>
                 </Card>
-                <Card radius="lg" p="md" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)" }}>
-                  <Text size="xs" tt="uppercase" style={{ color: "rgba(255,255,255,0.64)" }}>
+                <Card radius="lg" p="md" style={statCard}>
+                  <Text size="xs" tt="uppercase" style={{ color: textMuted }}>
                     Spot focus
                   </Text>
-                  <Title order={3} c="white">
+                  <Title order={3} c={textPrimary}>
                     BTC / USDT
                   </Title>
                 </Card>
-                <Card radius="lg" p="md" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)" }}>
-                  <Text size="xs" tt="uppercase" style={{ color: "rgba(255,255,255,0.64)" }}>
+                <Card radius="lg" p="md" style={statCard}>
+                  <Text size="xs" tt="uppercase" style={{ color: textMuted }}>
                     Platform status
                   </Text>
-                  <Title order={3} c="white">
+                  <Title order={3} c={textPrimary}>
                     Trading ready
                   </Title>
                 </Card>
               </SimpleGrid>
             </Grid.Col>
             <Grid.Col span={{ base: 12, md: 5 }}>
-              <Card radius="xl" p="lg" style={{ background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.12)" }}>
+              <Box mb="lg" style={{ position: "relative", height: 310 }}>
+                <Card
+                  radius="xl"
+                  p={0}
+                  style={{
+                    width: "78%",
+                    marginLeft: "auto",
+                    overflow: "hidden",
+                    border: `1px solid ${isDark ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.10)"}`,
+                    background: surfaceSoft,
+                  }}
+                >
+                  <AspectRatio ratio={16 / 10}>
+                    <Image
+                      src={pageImages.hero}
+                      alt="Crypto market chart overview"
+                      fit="cover"
+                    />
+                  </AspectRatio>
+                </Card>
+                <Card
+                  radius="lg"
+                  p={0}
+                  style={{
+                    position: "absolute",
+                    left: "8%",
+                    top: 164,
+                    width: "36%",
+                    overflow: "hidden",
+                    border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "rgba(15,23,42,0.12)"}`,
+                    background: isDark ? "rgba(15,23,42,0.74)" : "rgba(255,255,255,0.96)",
+                    boxShadow: "0 12px 24px rgba(2,6,23,0.24)",
+                  }}
+                >
+                  <AspectRatio ratio={5 / 4}>
+                    <Image
+                      src={pageImages.marketPanel}
+                      alt="Floating chart detail"
+                      fit="cover"
+                    />
+                  </AspectRatio>
+                </Card>
+              </Box>
+              <Card radius="xl" p="lg" style={{ background: surface, borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)" }}>
                 <Group justify="space-between" mb="md">
                   <div>
-                    <Text size="sm" style={{ color: "rgba(255,255,255,0.7)" }}>
+                    <Text size="sm" style={{ color: textMuted }}>
                       Hot List
                     </Text>
-                    <Title order={3} c="white">
+                    <Title order={3} c={textPrimary}>
                       Market value
                     </Title>
                   </div>
@@ -228,18 +327,18 @@ const LandingPage: React.FC = () => {
                     const change = row.spread ? Number(row.spread).toFixed(4) : "0.0000";
 
                     return (
-                      <Card key={row.symbol} radius="lg" p="md" style={{ background: "rgba(15,23,42,0.55)", borderColor: "rgba(255,255,255,0.12)" }}>
+                      <Card key={row.symbol} radius="lg" p="md" style={marketCard}>
                         <Group justify="space-between" align="center">
                           <div>
-                            <Text fw={700} c="white">
+                              <Text fw={700} c={textPrimary}>
                               {base}
                             </Text>
-                            <Text size="xs" style={{ color: "rgba(255,255,255,0.7)" }}>
+                              <Text size="xs" style={{ color: textMuted }}>
                               /{quote}
                             </Text>
                           </div>
                           <div style={{ textAlign: "right" }}>
-                            <Text fw={700} c="white">
+                              <Text fw={700} c={textPrimary}>
                               {price}
                             </Text>
                             <Text size="xs" c={Number(change) >= 0 ? "green.3" : "red.3"}>
@@ -257,17 +356,17 @@ const LandingPage: React.FC = () => {
         </Container>
       </Box>
 
-      <Box py={72} style={{ background: theme.white }}>
+      <Box py={72} style={{ background: pageBg }}>
         <Container size="xl">
           <Stack align="center" gap="xs" mb={36}>
             <Badge variant="light" color="blue" size="lg">
               Product description
             </Badge>
-            <Title order={2} ta="center">
-              Start your cryptocurrency journey with the repurposed spot stack
+            <Title order={2} ta="center" c={textPrimary}>
+              Fund, compound, and copy trade from one account
             </Title>
-            <Text size="md" c="dimmed" ta="center" style={{ maxWidth: 760 }}>
-              The reference site groups spot, futures, buying, security, and user-center entry points. This landing page now does the same for the current platform.
+            <Text size="md" ta="center" style={{ maxWidth: 760, color: textMuted }}>
+              Deposits, the BTC/USDT terminal, and twice-daily compounding earnings stay in the same USDT account.
             </Text>
           </Stack>
 
@@ -292,20 +391,41 @@ const LandingPage: React.FC = () => {
         </Container>
       </Box>
 
-      <Box py={72} style={{ background: "linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)" }}>
+      <Box py={72} style={{ background: isDark ? "linear-gradient(180deg, rgba(15,23,42,0.98) 0%, rgba(2,6,23,0.96) 100%)" : "linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)" }}>
         <Container size="xl">
           <Grid gutter={32}>
             <Grid.Col span={{ base: 12, md: 7 }}>
-              <Stack gap="md" mb={20}>
-                <Badge variant="light" color="orange" size="lg" w="fit-content">
-                  Announcements
-                </Badge>
-                <Title order={2}>Platform updates</Title>
-              </Stack>
+              <Group justify="space-between" align="flex-end" mb={20}>
+                <Stack gap="md">
+                  <Badge variant="light" color="orange" size="lg" w="fit-content">
+                    Announcements
+                  </Badge>
+                  <Title order={2}>Platform updates</Title>
+                </Stack>
+                <Card
+                  radius="lg"
+                  p={0}
+                  style={{
+                    width: 180,
+                    overflow: "hidden",
+                    border: "1px solid rgba(15,23,42,0.12)",
+                    boxShadow: "0 14px 30px rgba(15,23,42,0.12)",
+                    transform: "rotate(-2deg)",
+                  }}
+                >
+                  <AspectRatio ratio={4 / 3}>
+                    <Image
+                      src={pageImages.sectionChart}
+                      alt="Chart snapshot"
+                      fit="cover"
+                    />
+                  </AspectRatio>
+                </Card>
+              </Group>
 
               <Stack gap="md">
                 {announcements.map((item) => (
-                  <Card key={item.title} radius="lg" p="lg" shadow="sm">
+                  <Card key={item.title} radius="lg" p="lg" shadow="sm" style={{ background: surface, borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)" }}>
                     <Group justify="space-between" align="flex-start" mb="xs">
                       <Title order={4}>{item.title}</Title>
                       <Text size="sm" c="dimmed">
@@ -321,14 +441,14 @@ const LandingPage: React.FC = () => {
             </Grid.Col>
 
             <Grid.Col span={{ base: 12, md: 5 }}>
-              <Card radius="xl" p="lg" shadow="sm" style={{ position: "sticky", top: 24 }}>
+              <Card radius="xl" p="lg" shadow="sm" style={{ position: "sticky", top: 24, background: surface, borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.10)" }}>
                 <Stack gap="md">
                   <Badge variant="light" color="cyan" size="lg" w="fit-content">
-                    Why this matches the site
+                    How it works
                   </Badge>
-                  <Title order={3}>The site is a market hub with onboarding and info pages.</Title>
-                  <Text size="sm" c="dimmed">
-                    FYNOR’s entry flow is centered around spot trading, market lists, announcements, and user/account pathways. Our platform now mirrors that structure around the live spot terminal.
+                  <Title order={3} c={textPrimary}>Deposit USDT, then open BTC/USDT.</Title>
+                  <Text size="sm" style={{ color: textMuted }}>
+                    Confirmed deposits credit earnings. Move funds into compounding and the next session profit is added automatically. Trade Now opens BTC/USDT copy trading.
                   </Text>
                   <Stack gap={8}>
                     <Text size="sm">Spot trading terminal and order book</Text>
@@ -351,7 +471,7 @@ const LandingPage: React.FC = () => {
         </Container>
       </Box>
 
-      <Box py={68} style={{ background: `linear-gradient(135deg, ${primary}, ${primaryLight})`, color: "white" }}>
+      <Box py={68} style={{ background: `linear-gradient(135deg, ${primaryDeep}, ${primary})`, color: "white" }}>
         <Container size="xl">
           <Grid align="center">
             <Grid.Col span={{ base: 12, md: 7 }}>

@@ -12,16 +12,15 @@ interface UIRootProvidersProps {
 export const UIRootProviders: React.FC<UIRootProvidersProps> = ({
   children,
 }) => {
-  const [colorScheme, setColorScheme] = useState<"light" | "dark">("light");
-
-  useEffect(() => {
+  const [colorScheme, setColorScheme] = useState<"light" | "dark">(() => {
     try {
       const stored = localStorage.getItem("mantine-color-scheme");
-      if (stored === "light" || stored === "dark") setColorScheme(stored);
+      if (stored === "light" || stored === "dark") return stored;
     } catch {
       // ignore
     }
-  }, []);
+    return "light";
+  });
 
   const toggleColorScheme = (value?: "light" | "dark") => {
     const next = value || (colorScheme === "dark" ? "light" : "dark");
@@ -70,6 +69,60 @@ export const UIRootProviders: React.FC<UIRootProvidersProps> = ({
             "--muted",
             themeColors.muted
           );
+          document.documentElement.style.setProperty(
+            "--surface-border",
+            themeColors.surfaceBorder
+          );
+          document.documentElement.style.setProperty(
+            "--surface-border-hover",
+            themeColors.surfaceBorderHover
+          );
+          document.documentElement.style.setProperty(
+            "--surface-hover",
+            themeColors.surfaceHover
+          );
+          document.documentElement.style.setProperty(
+            "--surface-alt",
+            themeColors.surfaceAlt
+          );
+          document.documentElement.style.setProperty(
+            "--border",
+            themeColors.border
+          );
+          document.documentElement.style.setProperty(
+            "--primary-opaque",
+            themeColors.primaryOpaque
+          );
+          document.documentElement.style.setProperty(
+            "--primary-dark",
+            themeColors.primaryDark
+          );
+          document.documentElement.style.setProperty(
+            "--danger",
+            themeColors.danger
+          );
+          document.documentElement.style.setProperty(
+            "--danger-bg",
+            themeColors.dangerBg
+          );
+          document.documentElement.style.setProperty(
+            "--danger-dark",
+            themeColors.dangerDark
+          );
+          document.documentElement.style.setProperty(
+            "--success",
+            themeColors.success
+          );
+          document.documentElement.style.setProperty(
+            "--success-dark",
+            themeColors.successDark
+          );
+          document.documentElement.style.setProperty(
+            "--success-bg",
+            themeColors.successBg
+          );
+          document.documentElement.style.setProperty("--usdt", themeColors.usdt);
+          document.documentElement.style.setProperty("--btc", themeColors.btc);
         }
       } catch (e) {
         // ignore themeColors set failure
@@ -81,7 +134,7 @@ export const UIRootProviders: React.FC<UIRootProvidersProps> = ({
 
   return (
     <AppColorSchemeContext.Provider value={{ colorScheme, toggleColorScheme }}>
-      <MantineProvider theme={appliedTheme}>
+      <MantineProvider theme={appliedTheme} forceColorScheme={colorScheme}>
         <Notifications
           position="top-right"
           zIndex={3000}

@@ -5,12 +5,12 @@ const NotFoundScreen: React.FC = () => (
     <img
       draggable="false"
       className="logo-404"
-      alt="Magnum"
-      src={`${process.env.PUBLIC_URL}/images/logo.png`}
+      alt="Magnum Experts"
+         src={`${process.env.PUBLIC_URL}/images/magnum-experts-logo.svg`}
     />
     <h1 className="title-404">404</h1>
     <p className="paragraph-404">
-      A page like this could not be found on the Magnum server.
+      A page like this could not be found.
     </p>
     <Link to="/" className="button button-purple button-medium">
       Go to home page

@@ -120,12 +120,48 @@ export function getThemeColors(
   // Best-effort mapping from Mantine theme to a small set of CSS vars used across the app.
   try {
     const colors = (theme && theme.colors) || {};
+    const darkPalette = colors.dark || [];
     if (colorScheme === "dark") {
-      const bg = (colors.dark && colors.dark[8]) || "#0b1220";
-      const surface = (colors.dark && colors.dark[7]) || "#0f1724";
+      const bg = darkPalette[8] || "#0b1220";
+      const surface = darkPalette[7] || "#0f1724";
       const text = "#e6eef8";
-      const muted = hexToRgba("#ffffff", 0.6);
-      return { bg, surface, text, muted };
+      const muted = hexToRgba("#e6eef8", 0.7);
+      const surfaceBorder = hexToRgba("#cbd5e1", 0.18);
+      const surfaceBorderHover = hexToRgba("#e2e8f0", 0.28);
+      const surfaceHover = hexToRgba("#e2e8f0", 0.1);
+      const surfaceAlt = hexToRgba("#e2e8f0", 0.08);
+      const border = hexToRgba("#cbd5e1", 0.28);
+      const primaryOpaque = hexToRgba(getPrimaryForTheme(theme, colorScheme), 0.24);
+      const primaryDark = getPrimaryForTheme(theme, colorScheme);
+      const danger = "#f87171";
+      const dangerBg = hexToRgba("#f87171", 0.18);
+      const dangerDark = "#ef4444";
+      const success = "#22c55e";
+      const successDark = "#16a34a";
+      const successBg = hexToRgba("#22c55e", 0.16);
+      const usdt = "#22c55e";
+      const btc = "#f59e0b";
+      return {
+        bg,
+        surface,
+        text,
+        muted,
+        surfaceBorder,
+        surfaceBorderHover,
+        surfaceHover,
+        surfaceAlt,
+        border,
+        primaryOpaque,
+        primaryDark,
+        danger,
+        dangerBg,
+        dangerDark,
+        success,
+        successDark,
+        successBg,
+        usdt,
+        btc,
+      };
     }
 
     // light
@@ -133,13 +169,63 @@ export function getThemeColors(
     const surface = (colors.gray && colors.gray[0]) || "#f8fafc";
     const text = "#111827";
     const muted = "#6b7280";
-    return { bg, surface, text, muted };
+    const surfaceBorder = hexToRgba("#0f172a", 0.12);
+    const surfaceBorderHover = hexToRgba("#0f172a", 0.2);
+    const surfaceHover = hexToRgba("#0f172a", 0.06);
+    const surfaceAlt = hexToRgba("#0f172a", 0.03);
+    const border = hexToRgba("#0f172a", 0.12);
+    const primaryOpaque = hexToRgba(getPrimaryForTheme(theme, colorScheme), 0.12);
+    const primaryDark = getPrimaryForTheme(theme, colorScheme);
+    const danger = "#dc2626";
+    const dangerBg = hexToRgba("#dc2626", 0.12);
+    const dangerDark = "#b91c1c";
+    const success = "#16a34a";
+    const successDark = "#15803d";
+    const successBg = hexToRgba("#16a34a", 0.12);
+    const usdt = "#00b638";
+    const btc = "#f7931a";
+    return {
+      bg,
+      surface,
+      text,
+      muted,
+      surfaceBorder,
+      surfaceBorderHover,
+      surfaceHover,
+      surfaceAlt,
+      border,
+      primaryOpaque,
+      primaryDark,
+      danger,
+      dangerBg,
+      dangerDark,
+      success,
+      successDark,
+      successBg,
+      usdt,
+      btc,
+    };
   } catch (err) {
     return {
       bg: "#ffffff",
       surface: "#f8fafc",
       text: "#111827",
       muted: "#6b7280",
+      surfaceBorder: "rgba(15, 23, 42, 0.12)",
+      surfaceBorderHover: "rgba(15, 23, 42, 0.2)",
+      surfaceHover: "rgba(15, 23, 42, 0.06)",
+      surfaceAlt: "rgba(15, 23, 42, 0.03)",
+      border: "rgba(15, 23, 42, 0.12)",
+      primaryOpaque: "rgba(37, 99, 235, 0.12)",
+      primaryDark: "#2563eb",
+      danger: "#dc2626",
+      dangerBg: "rgba(220, 38, 38, 0.12)",
+      dangerDark: "#b91c1c",
+      success: "#16a34a",
+      successDark: "#15803d",
+      successBg: "rgba(22, 163, 74, 0.12)",
+      usdt: "#00b638",
+      btc: "#f7931a",
     };
   }
 }

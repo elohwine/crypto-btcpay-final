@@ -29,23 +29,16 @@ const HeaderRight: React.FC = () => {
                   : "passive"
               }
             >
-              Market
+              Markets
             </Link>
           </li>
           <li ref={spotMenuRef}>
             <button
               type="button"
-              className={spotMenuOpen ? "active" : "passive"}
+              className={`spot-menu-button ${spotMenuOpen ? "active" : "passive"}`}
               onClick={() => setSpotMenuOpen((current) => !current)}
-              style={{
-                margin: "0 2px",
-                color: spotMenuOpen ? "var(--primary)" : "var(--muted)",
-                fontWeight: 600,
-                padding: "10px 15px",
-                borderRadius: 25,
-              }}
             >
-              Spot
+              Trade
               <i className="material-icons" style={{ fontSize: 16, marginLeft: 4, verticalAlign: "middle" }}>
                 arrow_drop_down
               </i>
@@ -59,15 +52,15 @@ const HeaderRight: React.FC = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/dashboard" onClick={() => setSpotMenuOpen(false)}>
+                  <Link to="/deposit" onClick={() => setSpotMenuOpen(false)}>
                     <i className="material-icons">account_balance_wallet</i>
-                    Assets overview
+                    Deposit
                   </Link>
                 </li>
                 <li>
-                  <Link to="/dashboard" onClick={() => setSpotMenuOpen(false)}>
+                  <Link to="/transactions" onClick={() => setSpotMenuOpen(false)}>
                     <i className="material-icons">receipt_long</i>
-                    Recent orders
+                    Transactions
                   </Link>
                 </li>
               </ul>
@@ -75,38 +68,38 @@ const HeaderRight: React.FC = () => {
           </li>
           <li>
             <Link
-              to="/data"
+              to="/dashboard"
               className={
-                location.pathname.toLowerCase().includes("/data")
+                location.pathname.toLowerCase().includes("/dashboard")
                   ? "active"
                   : "passive"
               }
             >
-              Data
+              Dashboard
             </Link>
           </li>
           <li>
             <Link
-              to="/docs"
+              to="/team"
               className={
-                location.pathname.toLowerCase().includes("/docs")
+                location.pathname.toLowerCase().includes("/team")
                   ? "active"
                   : "passive"
               }
             >
-              Docs
+              Team
             </Link>
           </li>
           <li>
             <Link
-              to="/api"
+              to="/me"
               className={
-                location.pathname.toLowerCase().includes("/api")
+                location.pathname.toLowerCase().includes("/me")
                   ? "active"
                   : "passive"
               }
             >
-              API
+              Account
             </Link>
           </li>
         </ul>
@@ -118,7 +111,7 @@ const HeaderRight: React.FC = () => {
           </li>
           <li>
             <Link
-              to="/members/notifications"
+              to="/notifications"
               style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
             >
               <span
@@ -128,7 +121,7 @@ const HeaderRight: React.FC = () => {
                   color: "var(--primary-contrast)",
                 }}
               >
-                23
+                0
               </span>
               <i className="material-icons" style={{ color: "var(--primary)" }}>
                 notifications

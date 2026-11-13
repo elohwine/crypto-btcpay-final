@@ -23,8 +23,13 @@ async function bootstrap(){
     .split(',')
     .map((v) => v.trim())
     .filter(Boolean);
+  const defaultProdOrigins = [
+    'https://crypto-btcpay-final-frontend.fly.dev',
+    'https://magnumexperts.com',
+    'https://www.magnumexperts.com',
+  ];
   const allowedOrigins = isProd
-    ? configuredOrigins
+    ? Array.from(new Set([...configuredOrigins, ...defaultProdOrigins]))
     : [...configuredOrigins, 'http://localhost:3000', 'http://localhost:3002', 'http://localhost:4500'];
 
   app.enableCors({
