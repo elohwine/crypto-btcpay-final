@@ -237,7 +237,7 @@ export class DepositsService {
   }
 
   getMinAmount() {
-    return Math.max(0, Number(process.env.DEPOSIT_MIN_AMOUNT || 1));
+    return Math.max(50, Number(process.env.DEPOSIT_MIN_AMOUNT) || 50);
   }
 
   private roundTo(value: number, decimals: number) {
