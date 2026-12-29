@@ -189,9 +189,9 @@ const BankProcess: React.FC = () => {
 
   const [networks, setNetworks] = useState<DepositNetwork[]>([]);
   const [networksLoaded, setNetworksLoaded] = useState(false);
-  const [minAmount, setMinAmount] = useState<number>(1);
+  const [minAmount, setMinAmount] = useState<number>(50);
   const [selectedNetwork, setSelectedNetwork] = useState<string>("TRC20");
-  const [amount, setAmount] = useState<number | string>(10);
+  const [amount, setAmount] = useState<number | string>(50);
   const [payFrom, setPayFrom] = useState<PayFrom>("binance");
   const [browserWalletAvailable, setBrowserWalletAvailable] = useState(false);
   const [tronWalletAvailable, setTronWalletAvailable] = useState(false);
@@ -252,7 +252,7 @@ const BankProcess: React.FC = () => {
         if (!mounted) return;
         const rows: DepositNetwork[] = Array.isArray(res?.data?.networks) ? res.data.networks : [];
         setNetworks(rows);
-        if (res?.data?.minAmount != null) setMinAmount(Number(res.data.minAmount) || 1);
+        if (res?.data?.minAmount != null) setMinAmount(Math.max(50, Number(res.data.minAmount) || 50));
         const firstAvailable = rows.find((n) => n.available);
         if (firstAvailable && !rows.some((n) => n.key === "TRC20" && n.available)) {
           setSelectedNetwork(firstAvailable.key);
