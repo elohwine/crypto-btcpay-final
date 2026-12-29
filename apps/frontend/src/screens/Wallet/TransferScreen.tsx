@@ -19,13 +19,13 @@ const TransferScreen: React.FC = () => {
   );
 
   const projectedRate = useMemo(() => {
-    if (projectedCompounding < 10) return 0;
-    if (projectedCompounding < 500) return 4.0;
-    if (projectedCompounding < 1800) return 4.2;
-    if (projectedCompounding < 3000) return 4.4;
-    if (projectedCompounding < 5500) return 4.6;
-    if (projectedCompounding < 10000) return 4.8;
-    return 5.0;
+    if (projectedCompounding < 50) return 0;
+    if (projectedCompounding < 500) return 3.0;
+    if (projectedCompounding < 1800) return 3.2;
+    if (projectedCompounding < 3000) return 3.4;
+    if (projectedCompounding < 5500) return 3.6;
+    if (projectedCompounding < 10000) return 3.8;
+    return 4.0;
   }, [projectedCompounding]);
 
   const submit = async () => {
