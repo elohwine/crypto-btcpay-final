@@ -5,12 +5,12 @@ export type RateTier = {
 };
 
 export const RATE_TIERS: RateTier[] = [
-  { min: 10, max: 499, rate: 4.0 },
-  { min: 500, max: 1799, rate: 4.2 },
-  { min: 1800, max: 2999, rate: 4.4 },
-  { min: 3000, max: 5499, rate: 4.6 },
-  { min: 5500, max: 9999, rate: 4.8 },
-  { min: 10000, max: null, rate: 5.0 },
+  { min: 50, max: 499, rate: 3.0 },
+  { min: 500, max: 1799, rate: 3.2 },
+  { min: 1800, max: 2999, rate: 3.4 },
+  { min: 3000, max: 5499, rate: 3.6 },
+  { min: 5500, max: 9999, rate: 3.8 },
+  { min: 10000, max: null, rate: 4.0 },
 ];
 
 export const compoundingStorageKey = (userId: string) =>
