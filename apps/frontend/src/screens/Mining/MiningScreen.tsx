@@ -14,7 +14,7 @@ const MiningScreen: React.FC = () => {
         <Card radius="xl" withBorder>
           <Stack gap="xs">
             <Text size="sm" c="dimmed">Platform plan</Text>
-            <Title order={2}>Earn 4.0% to 5.0% daily</Title>
+            <Title order={2}>Earn 3.0% to 4.0% daily</Title>
             <Text size="sm" c="dimmed">
               Capital compounds twice per day and stays in the strategy balance until the plan cycle completes.
             </Text>
@@ -28,7 +28,7 @@ const MiningScreen: React.FC = () => {
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} mt="md">
           <Card withBorder radius="lg">
             <Text c="dimmed" size="sm">Daily yield</Text>
-            <Title order={3}>4.0% - 5.0%</Title>
+            <Title order={3}>3.0% - 4.0%</Title>
           </Card>
           <Card withBorder radius="lg">
             <Text c="dimmed" size="sm">Drop cadence</Text>
